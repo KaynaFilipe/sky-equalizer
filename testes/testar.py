@@ -117,6 +117,26 @@ class Sky(unittest.TestCase):
         self.assertEqual(self.ver("panasonic-show")["nome"], "Show")
         self.assertIn("Já existe", self.sky("criar", "panasonic-show", "--nome", "X", "--copiar", "panasonic-musica", ok=False))
 
+    def test_criar_em_outro_aparelho_e_excluir(self):
+        self.sky("importar")
+        antes = som_por_saida(self.apo)
+        self.sky("criar", "bc1-jogo", "--nome", "Jogo", "--copiar", "panasonic-jogo", "--aparelho", "bc1")
+        self.assertEqual(self.ver("bc1-jogo")["aparelho"], "bc1")
+        self.sky("usar", "bc1-jogo")
+        self.assertIn("está em uso", self.sky("excluir", "bc1-jogo", ok=False))
+        self.sky("usar", "baseus-bc1")
+        self.sky("excluir", "bc1-jogo")
+        self.assertEqual(som_por_saida(self.apo), antes)
+        self.sky("criar", "x", "--nome", "X", "--copiar", "panasonic-jogo", "--aparelho", "nada", ok=False)
+
+    def test_baixa_latencia_nao_muda_o_som(self):
+        self.sky("importar")
+        antes = som_por_saida(self.apo)
+        self.sky("latencia", "bc1", "ligar")
+        self.assertTrue(json.loads(self.sky("estado", "--json"))["aparelhos"][0]["baixaLatencia"])
+        self.assertEqual(som_por_saida(self.apo), antes)
+        self.sky("latencia", "bc1", "talvez", ok=False)
+
     def test_entradas_invalidas_nao_mudam_nada(self):
         self.sky("importar")
         antes = (self.pasta / "perfis.json").read_bytes(), som_por_saida(self.apo)

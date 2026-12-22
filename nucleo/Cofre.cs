@@ -76,6 +76,8 @@ namespace SkyEqualizer
             return m;
         });
 
+        public bool TemHistorico => Registros().Count > 0;
+
         public List<Mudanca> Historico() => Registros().Select(r => Json.Ler<Mudanca>(File.ReadAllText(r))).ToList();
 
         /// <summary>Gera de novo os arquivos do APO a partir de perfis.json.</summary>

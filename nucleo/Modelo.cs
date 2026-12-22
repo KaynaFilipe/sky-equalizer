@@ -30,6 +30,8 @@ namespace SkyEqualizer
         /// <summary>Palavras que o Equalizer APO procura no nome da saída do Windows.</summary>
         [DataMember(Name = "saida", Order = 2)] public string Saida = "";
         [DataMember(Name = "perfilAtivo", Order = 3)] public string PerfilAtivo = "";
+        /// <summary>Só para o Baseus BC1: religar a baixa latência a cada conexão.</summary>
+        [DataMember(Name = "baixaLatencia", Order = 4, EmitDefaultValue = false)] public bool BaixaLatencia;
     }
 
     [DataContract]
@@ -44,6 +46,40 @@ namespace SkyEqualizer
 
         public Aparelho Aparelho(string id) => Aparelhos.FirstOrDefault(a => a.Id == id)
             ?? throw new Aviso($"Não existe o aparelho \"{id}\". Aparelhos: {string.Join(", ", Aparelhos.Select(a => a.Id))}.");
+
+        /// <summary>O aparelho desta saída, ou nulo quando ela ainda não tem perfil.</summary>
+        public Aparelho? Da(Saida? saida) => saida == null ? null : Aparelhos.FirstOrDefault(a => saida.Combina(a.Saida));
+
+        /// <summary>Registra uma saída do Windows, com um perfil que não muda o som.</summary>
+        public Aparelho NovoAparelho(Saida saida)
+        {
+            var a = new Aparelho { Id = IdLivre(saida.NomeCurto), Nome = saida.NomeCurto, Saida = saida.Palavras };
+            Aparelhos.Add(a);
+            a.PerfilAtivo = NovoPerfil(a, "Original", new Perfil()).Id;
+            return a;
+        }
+
+        /// <summary>Cria um perfil no aparelho com o som de outro.</summary>
+        public Perfil NovoPerfil(Aparelho a, string nome, Perfil de)
+        {
+            var livre = nome;
+            for (var n = 2; Perfis.Any(p => p.Aparelho == a.Id && p.Nome == livre); n++) livre = $"{nome} {n}";
+            var novo = Json.Copiar(de);
+            novo.Id = IdLivre(a.Id + " " + livre); novo.Nome = livre; novo.Aparelho = a.Id;
+            Som.Proteger(novo);
+            Perfis.Add(novo);
+            return novo;
+        }
+
+        string IdLivre(string texto)
+        {
+            var letras = texto.Normalize(NormalizationForm.FormD).ToLowerInvariant().Where(c => c < 128).Select(c => c >= 'a' && c <= 'z' || c >= '0' && c <= '9' ? c : ' ');
+            var id = string.Join("-", string.Concat(letras).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            if (id == "") id = "aparelho";
+            var livre = id;
+            for (var n = 2; Aparelhos.Any(a => a.Id == livre) || Perfis.Any(p => p.Id == livre); n++) livre = $"{id}-{n}";
+            return livre;
+        }
 
         /// <summary>O arquivo pode ter sido editado à mão, então tudo é conferido antes de chegar ao APO.</summary>
         public void Conferir()

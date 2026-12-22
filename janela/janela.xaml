@@ -1,0 +1,64 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource Fundo}" TextElement.Foreground="{StaticResource Texto}" TextElement.FontSize="14" UseLayoutRounding="True">
+  <!-- Céu: parado de propósito, para não gastar CPU. -->
+  <Canvas x:Name="Ceu" Width="920" Height="340" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+    <Rectangle Width="920" Height="340">
+      <Rectangle.Fill>
+        <RadialGradientBrush MappingMode="Absolute" Center="534,60" GradientOrigin="534,60" RadiusX="423" RadiusY="260">
+          <GradientStop Color="#472854A0" Offset="0" /><GradientStop Color="#002854A0" Offset="1" />
+        </RadialGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Path Data="{StaticResource FormaDaLua}" Fill="{StaticResource Lua}" Opacity="0.85">
+      <Path.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.62" ScaleY="0.62" /><TranslateTransform X="540" Y="122" /></TransformGroup></Path.RenderTransform>
+    </Path>
+    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TranslateTransform X="612" Y="92" /></Path.RenderTransform></Path>
+    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.8" ScaleY="0.8" /><TranslateTransform X="462" Y="104" /></TransformGroup></Path.RenderTransform></Path>
+  </Canvas>
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="120*" /><RowDefinition Height="230*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <ToggleButton x:Name="Ligado" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Style="{StaticResource Chave}" />
+      <WrapPanel x:Name="Aparelhos" />
+    </DockPanel>
+    <DockPanel Grid.Row="1" Margin="0,20,0,16" MinHeight="60">
+      <Border DockPanel.Dock="Right" x:Name="CaixaDosModos" Background="{StaticResource Caixa}" CornerRadius="12" Padding="3" VerticalAlignment="Bottom">
+        <DockPanel>
+          <Button x:Name="Novo" DockPanel.Dock="Right" Style="{StaticResource Botao}" Width="44" Padding="0" ToolTip="Novo perfil neste aparelho" AutomationProperties.Name="Novo perfil">
+            <Path Data="M7,1 V13 M1,7 H13" Stroke="{StaticResource Suave}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          </Button>
+          <WrapPanel x:Name="Modos" MaxWidth="520" />
+        </DockPanel>
+      </Border>
+      <ToggleButton x:Name="Latencia" DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="0,0,20,3" Style="{StaticResource Chave}" Content="Baixa latência" ToolTip="Diminui o atraso do som no Bluetooth. O app religa a cada conexão do fone." />
+      <StackPanel VerticalAlignment="Bottom">
+        <TextBlock x:Name="Titulo" FontSize="30" FontWeight="SemiBold" LineHeight="38" />
+        <TextBlock x:Name="Subtitulo" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+    <Grid x:Name="LugarDaCurva" Grid.Row="2" MaxHeight="180" />
+    <UniformGrid x:Name="Bandas" Grid.Row="3" Columns="10" Margin="0,8,0,4" MaxHeight="340" />
+    <Grid x:Name="Volumes" Grid.Row="4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="72" /><ColumnDefinition Width="40" /><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="72" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Graves" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Slider x:Name="Graves" Grid.Column="1" Height="44" Minimum="0" Maximum="12" TickFrequency="0.1" SmallChange="0.1" LargeChange="1" AutomationProperties.Name="Graves" />
+      <TextBlock x:Name="TextoGraves" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+      <TextBlock Grid.Column="4" Text="Pré-amp" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Slider x:Name="Preamp" Grid.Column="5" Height="44" Minimum="-30" Maximum="0" TickFrequency="0.1" SmallChange="0.1" LargeChange="1" AutomationProperties.Name="Pré-amp" />
+      <TextBlock x:Name="TextoPreamp" Grid.Column="6" VerticalAlignment="Center" TextAlignment="Right" />
+    </Grid>
+    <Border Grid.Row="5" BorderBrush="{StaticResource Fio}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
+      <DockPanel>
+        <Button x:Name="Desfazer" DockPanel.Dock="Right" Style="{StaticResource Botao}" Background="{StaticResource Caixa}" Content="Desfazer" />
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="Recado" VerticalAlignment="Center" Foreground="{StaticResource Suave}" Margin="0,0,12,0" />
+          <Button x:Name="Corrigir" Style="{StaticResource Botao}" BorderBrush="#3A434D" Visibility="Collapsed" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Grid>

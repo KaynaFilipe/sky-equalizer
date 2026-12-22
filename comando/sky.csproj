@@ -1,18 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>sky</AssemblyName>
-    <RootNamespace>SkyEqualizer</RootNamespace>
-    <TargetFramework>net481</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <DebugType>none</DebugType>
-    <Version>0.1.0</Version>
   </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="../nucleo/*.cs" LinkBase="nucleo" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
-    <Reference Include="System.Runtime.Serialization" />
-  </ItemGroup>
 </Project>

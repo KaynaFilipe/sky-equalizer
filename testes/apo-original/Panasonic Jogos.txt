@@ -1,0 +1,11 @@
+# Panasonic Jogos (convertido do FxSound; efeitos Main=[64, 0, 0, 0, 38, 13])
+Preamp: -2.6 dB
+Filter: ON LSC Fc 90 Hz Gain 0.6 dB Q 0.7
+Filter: ON PK Fc 62.5 Hz Gain -4 dB Q 1
+Filter: ON PK Fc 115 Hz Gain -1 dB Q 1
+Filter: ON PK Fc 250 Hz Gain -1 dB Q 1
+Filter: ON PK Fc 1250 Hz Gain 1 dB Q 1
+Filter: ON PK Fc 2700 Hz Gain 2 dB Q 1
+Filter: ON PK Fc 5300 Hz Gain 2 dB Q 1
+Filter: ON PK Fc 7500 Hz Gain 1 dB Q 1
+Filter: ON PK Fc 13000 Hz Gain 1 dB Q 1

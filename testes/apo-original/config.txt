@@ -1,0 +1,7 @@
+# Perfis por aparelho. Para trocar o do Panasonic, mude o nome no Include.
+Device: Headphones Baseus
+Include: Baseus BC1.txt
+Device: 24G50F
+Include: Caixinhas 24.txt
+Device: Caixas High Definition
+Include: Panasonic Filmes.txt

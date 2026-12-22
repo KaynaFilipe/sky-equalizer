@@ -29,7 +29,7 @@ namespace SkyEqualizer
         void Atualizar()
         {
             var aparelho = app.EmUso;
-            var texto = !app.Estado.Ligado ? "Sky Equalizer: desligado" : aparelho == null ? "Sky Equalizer" : $"{aparelho.Nome}: {app.Estado.Perfil(aparelho.PerfilAtivo).Nome}";
+            var texto = !app.Estado.Ligado ? "Sky Equalizer: desligado" : aparelho == null ? app.Atual == null ? "Sky Equalizer" : $"{app.Atual.NomeCurto}: som original" : $"{aparelho.Nome}: {app.Estado.Perfil(aparelho.PerfilAtivo).Nome}";
             icone.Text = texto.Length > 63 ? texto.Substring(0, 63) : texto;
         }
 
@@ -41,8 +41,8 @@ namespace SkyEqualizer
             void Ao(string nome, Action acao) => Parte<Button>(nome).Click += (s, e) => { Fechar(); acao(); };
 
             var aparelho = app.EmUso;
-            Parte<TextBlock>("Titulo").Text = aparelho?.Nome ?? "Saída sem perfil";
-            Parte<TextBlock>("Subtitulo").Text = aparelho != null ? "Saída atual do Windows" : app.NomeDaSaida;
+            Parte<TextBlock>("Titulo").Text = app.Atual == null ? "Nenhum aparelho de som" : app.NomeDe(app.Atual);
+            Parte<TextBlock>("Subtitulo").Text = app.Atual == null ? "" : aparelho != null ? "Saída atual do Windows" : "Saída atual, sem perfil";
             modos = Parte<StackPanel>("Modos");
             var perfis = app.Estado.Perfis.Where(p => p.Aparelho == aparelho?.Id).ToList();
             if (perfis.Count > 1)
@@ -55,6 +55,16 @@ namespace SkyEqualizer
                     modos.Children.Add(b);
                 }
             else Parte<UIElement>("Fio").Visibility = Visibility.Collapsed;
+            foreach (var saida in app.Ativas.Where(s => s.Id != app.Atual?.Id))
+            {
+                var b = new Button { Content = app.NomeDe(saida), Padding = new Thickness(12, 0, 12, 0), HorizontalContentAlignment = HorizontalAlignment.Left, FontWeight = FontWeights.Normal };
+                b.SetResourceReference(FrameworkElement.StyleProperty, "Botao");
+                b.Click += (s, e) => { Fechar(); app.Trocar(saida); };
+                Parte<StackPanel>("Saidas").Children.Add(b);
+            }
+            if (Parte<StackPanel>("Saidas").Children.Count == 0) Parte<UIElement>("Outros").Visibility = Visibility.Collapsed;
+            Parte<Button>("Iniciar").Content = app.IniciaComWindows ? "Não iniciar com o Windows" : "Iniciar com o Windows";
+            Ao("Iniciar", () => app.IniciaComWindows = !app.IniciaComWindows);
             Parte<Button>("Ligar").Content = app.Estado.Ligado ? "Desligar equalizador" : "Ligar equalizador";
             Ao("Ligar", app.LigarOuDesligar);
             Ao("Abrir", app.AbrirJanela);

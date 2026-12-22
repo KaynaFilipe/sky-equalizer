@@ -104,6 +104,35 @@
     </Setter>
   </Style>
 
+  <Style x:Key="Menu" TargetType="ContextMenu">
+    <Setter Property="Foreground" Value="{StaticResource Texto}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="MaxHeight" Value="420" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{StaticResource Caixa}" BorderBrush="{StaticResource Trilho}" BorderThickness="1" CornerRadius="10" Padding="4">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="ItemDoMenu" TargetType="MenuItem">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="Borda" Background="Transparent" CornerRadius="8" Padding="12,0" MinHeight="40">
+            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Borda" Property="Background" Value="{StaticResource Escolhido}" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="Vazio" TargetType="RepeatButton">
     <Setter Property="Focusable" Value="False" />
     <Setter Property="IsTabStop" Value="False" />

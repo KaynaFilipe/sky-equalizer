@@ -15,11 +15,16 @@ namespace SkyEqualizer
   sky ver <perfil> [--json]           valores de um perfil
   sky importar                        traz os perfis atuais do Equalizer APO, com backup
   sky usar <perfil>                   ativa o perfil no aparelho dele
-  sky criar <id> --nome ""Nome"" --copiar <perfil>
+  sky criar <id> --nome ""Nome"" --copiar <perfil> [--aparelho <aparelho>]
+  sky excluir <perfil>                só um que não esteja em uso
   sky editar <perfil> [--nome ""Nome""] [--bandas ""2,2,-1,-1,0,0,2,2,1,2""]
              [--banda 62=3] [--graves 4] [--preamp -5]
   sky corrigir <perfil>               baixa o pré-amp até não distorcer
   sky ligar | sky desligar
+  sky saidas                          saídas de som ligadas ao Windows
+  sky trocar <aparelho>               muda a saída do Windows
+  sky latencia <aparelho> ligar|desligar   baixa latência do Baseus BC1, a cada conexão
+  sky adicionar <nome da saída>       registra uma saída nova, com o som original
   sky historico | sky desfazer
   sky aplicar                         gera de novo os arquivos do APO
 
@@ -68,15 +73,57 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                 }
                 case "criar":
                 {
-                    string id = a.Exigir("id"), nome = a.Opcao("nome") ?? throw new Aviso("Falta --nome."), de = a.Opcao("copiar") ?? throw new Aviso("Falta --copiar <perfil>."); a.Fim();
+                    string id = a.Exigir("id"), nome = a.Opcao("nome") ?? throw new Aviso("Falta --nome."), de = a.Opcao("copiar") ?? throw new Aviso("Falta --copiar <perfil>."); var aparelho = a.Opcao("aparelho"); a.Fim();
                     var e = cofre.Mudar(quem, $"Criou {id} a partir de {de}", x =>
                     {
                         if (x.Perfis.Any(p => p.Id == id)) throw new Aviso($"Já existe o perfil \"{id}\".");
                         var novo = Json.Copiar(x.Perfil(de));
-                        novo.Id = id; novo.Nome = nome; Som.Proteger(novo);
+                        novo.Id = id; novo.Nome = nome; novo.Aparelho = aparelho ?? novo.Aparelho; Som.Proteger(novo);
                         x.Perfis.Add(novo);
                     });
                     Mostrar(e.Perfil(id));
+                    return;
+                }
+                case "excluir":
+                {
+                    var id = a.Exigir("perfil"); a.Fim();
+                    cofre.Mudar(quem, $"Excluiu {id}", e =>
+                    {
+                        var p = e.Perfil(id);
+                        if (e.Aparelho(p.Aparelho).PerfilAtivo == id) throw new Aviso($"\"{id}\" está em uso. Ative outro antes.");
+                        e.Perfis.Remove(p);
+                    });
+                    Console.WriteLine($"Excluído: {id}");
+                    return;
+                }
+                case "latencia":
+                {
+                    var id = a.Exigir("aparelho"); var modo = a.Exigir("modo: ligar ou desligar"); a.Fim();
+                    if (modo != "ligar" && modo != "desligar") throw new Aviso("Use ligar ou desligar.");
+                    cofre.Mudar(quem, $"Baixa latência em {id}: {modo}", e => e.Aparelho(id).BaixaLatencia = modo == "ligar");
+                    Console.WriteLine($"Guardado: {modo}. Quem envia ao fone é o app aberto.");
+                    return;
+                }
+                case "saidas":
+                {
+                    a.Fim();
+                    using var saidas = new SaidasDoWindows();
+                    var e = cofre.Ler();
+                    var padrao = saidas.Padrao();
+                    foreach (var s in saidas.Ativas())
+                        Console.WriteLine($"{(s.Id == padrao ? "*" : " ")} {s.Nome}  [{e.Da(s)?.Id ?? "sem perfil"}]{(saidas.TemApo(s) ? "" : "  [o Equalizer APO não está ligado neste aparelho]")}");
+                    return;
+                }
+                case "trocar":
+                case "adicionar":
+                {
+                    var texto = a.Exigir("aparelho"); a.Fim();
+                    using var saidas = new SaidasDoWindows();
+                    var e = cofre.Ler();
+                    var s = saidas.Ativas().FirstOrDefault(x => e.Da(x)?.Id == texto) ?? saidas.Ativas().FirstOrDefault(x => x.Combina(texto)) ?? throw new Aviso($"Nenhuma saída ligada combina com \"{texto}\". Veja: sky saidas");
+                    if (comando == "trocar") { saidas.Usar(s); Console.WriteLine($"Saída atual: {s.Nome}"); return; }
+                    if (e.Da(s) != null) throw new Aviso($"{s.Nome} já é o aparelho \"{e.Da(s)!.Id}\".");
+                    Mostrar(cofre.Mudar(quem, $"Adicionou {s.NomeCurto}", x => x.NovoAparelho(s)));
                     return;
                 }
                 case "editar": Editar(cofre, quem, a); return;

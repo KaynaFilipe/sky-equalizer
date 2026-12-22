@@ -9,6 +9,10 @@ App para Windows 11 que gerencia os perfis do Equalizer APO. Ele não processa �
 - `janela/`: `SkyEqualizer.exe`, a janela e o menu perto do relógio. `--bandeja` abre só o menu.
 - `testes/`: `python3 testes/testar.py`, com cópias dos arquivos reais do APO.
 
+Na janela, escolher um aparelho também troca a saída de som do Windows. Uma saída sem perfil toca o som original até ganhar o primeiro perfil.
+
+O Baseus Bass BC1 tem o botão "Baixa latência". O fone volta desligado a cada conexão, então o app envia o pedido de novo pela porta serial Bluetooth e só mostra o modo como ligado quando o fone confirma. Isso precisa do app aberto, ao menos perto do relógio.
+
 Compilar: `dotnet build comando -c Release` e `dotnet build janela -c Release`. O programa usa o .NET Framework 4.8.1, que já vem no Windows 11.
 
 O teste da tela roda no Windows do GitHub a cada pull request (`.github/workflows/testes.yml`), com os perfis de exemplo. As fotos da tela ficam nos artefatos da execução.

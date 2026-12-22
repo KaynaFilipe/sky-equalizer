@@ -20,13 +20,19 @@
       <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="120*" /><RowDefinition Height="230*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <DockPanel>
-      <ToggleButton x:Name="Ligado" DockPanel.Dock="Right" Style="{StaticResource Chave}" />
-      <StackPanel x:Name="Aparelhos" Orientation="Horizontal" />
+      <ToggleButton x:Name="Ligado" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Style="{StaticResource Chave}" />
+      <WrapPanel x:Name="Aparelhos" />
     </DockPanel>
     <DockPanel Grid.Row="1" Margin="0,20,0,16" MinHeight="60">
       <Border DockPanel.Dock="Right" x:Name="CaixaDosModos" Background="{StaticResource Caixa}" CornerRadius="12" Padding="3" VerticalAlignment="Bottom">
-        <StackPanel x:Name="Modos" Orientation="Horizontal" />
+        <DockPanel>
+          <Button x:Name="Novo" DockPanel.Dock="Right" Style="{StaticResource Botao}" Width="44" Padding="0" ToolTip="Novo perfil neste aparelho" AutomationProperties.Name="Novo perfil">
+            <Path Data="M7,1 V13 M1,7 H13" Stroke="{StaticResource Suave}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          </Button>
+          <WrapPanel x:Name="Modos" MaxWidth="520" />
+        </DockPanel>
       </Border>
+      <ToggleButton x:Name="Latencia" DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="0,0,20,3" Style="{StaticResource Chave}" Content="Baixa latência" ToolTip="Diminui o atraso do som no Bluetooth. O app religa a cada conexão do fone." />
       <StackPanel VerticalAlignment="Bottom">
         <TextBlock x:Name="Titulo" FontSize="30" FontWeight="SemiBold" LineHeight="38" />
         <TextBlock x:Name="Subtitulo" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" />

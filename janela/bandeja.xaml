@@ -14,8 +14,14 @@
       <TextBlock x:Name="Subtitulo" Margin="12,4,56,14" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" />
       <StackPanel x:Name="Modos" />
       <Rectangle x:Name="Fio" Height="1" Margin="12,8" Fill="{StaticResource Fio}" />
+      <StackPanel x:Name="Outros">
+        <TextBlock Text="Trocar para" Margin="12,4,12,4" FontSize="12" Foreground="{StaticResource Suave}" />
+        <StackPanel x:Name="Saidas" />
+        <Rectangle Height="1" Margin="12,8" Fill="{StaticResource Fio}" />
+      </StackPanel>
       <Button x:Name="Ligar" Style="{StaticResource Botao}" Padding="12,0" HorizontalContentAlignment="Left" FontWeight="Normal" />
       <Button x:Name="Abrir" Style="{StaticResource Botao}" Padding="12,0" HorizontalContentAlignment="Left" FontWeight="Normal" Content="Abrir janela" />
+      <Button x:Name="Iniciar" Style="{StaticResource Botao}" Padding="12,0" HorizontalContentAlignment="Left" FontWeight="Normal" />
       <Button x:Name="Sair" Style="{StaticResource Botao}" Padding="12,0" HorizontalContentAlignment="Left" FontWeight="Normal" Foreground="{StaticResource Suave}" Content="Sair" />
     </StackPanel>
   </Grid>

@@ -27,8 +27,12 @@ namespace SkyEqualizer
         readonly Slider[] bandas = new Slider[Som.Frequencias.Length];
         readonly TextBlock[] valores = new TextBlock[Som.Frequencias.Length];
         readonly DispatcherTimer gravar;
-        string aparelho;
-        string saidaVista;
+        /// <summary>A saída que a tela mostra. Nula quando o aparelho escolhido está desconectado.</summary>
+        Saida? saida;
+        string aparelho = "";
+        string? saidaVista;
+        /// <summary>O que uma saída sem perfil toca.</summary>
+        static readonly Perfil original = new Perfil { Nome = "Som original" };
         /// <summary>Edição ainda não gravada. Fica aqui enquanto a pessoa arrasta.</summary>
         Perfil? rascunho;
         bool preenchendo;
@@ -76,19 +80,28 @@ namespace SkyEqualizer
             Parte<Button>("Corrigir").Click += (s, e) =>
             {
                 GravarRascunho();
+                if (FaltaApo) { app.AbrirSeletorDoApo(); return; }
                 var id = Atual.Id;
                 app.Mudar($"Corrigiu o pré-amp de {id}", x => Som.Proteger(x.Perfil(id)));
             };
 
-            aparelho = (app.EmUso ?? app.Estado.Aparelhos[0]).Id;
-            saidaVista = app.NomeDaSaida;
+            Parte<Button>("Novo").Click += (s, e) => EscolherNovo();
+            Parte<ToggleButton>("Latencia").Click += (s, e) =>
+            {
+                GravarRascunho();
+                var id = aparelho;
+                app.Mudar("Mudou a baixa latência", x => { var a = x.Aparelho(id); a.BaixaLatencia = !a.BaixaLatencia; });
+            };
+            if (app.Atual == null) aparelho = app.Estado.Aparelhos.FirstOrDefault()?.Id ?? "";
             app.Atualizou += Atualizar;
             Closing += (s, e) => GravarRascunho();
             Closed += (s, e) => { app.Atualizou -= Atualizar; gravar.Stop(); };
             Atualizar();
         }
 
-        Perfil Atual => rascunho ?? app.Estado.Perfil(app.Estado.Aparelho(aparelho).PerfilAtivo);
+        Aparelho? Este => app.Estado.Aparelhos.FirstOrDefault(a => a.Id == aparelho);
+        Perfil Atual => rascunho ?? (Este == null ? original : app.Estado.Perfil(Este.PerfilAtivo));
+        bool FaltaApo => saida != null && !app.TemApo(saida);
 
         static double Arredondar(double v) => Math.Round(v, 1);
 
@@ -124,9 +137,10 @@ namespace SkyEqualizer
             if (rascunho == null) return;
             var r = rascunho;
             rascunho = null;
-            app.Mudar($"Editou {r.Id}", e =>
+            var nova = r.Id == "" ? saida : null;
+            app.Mudar(nova != null ? $"Criou um perfil para {nova.NomeCurto}" : $"Editou {r.Id}", e =>
             {
-                var p = e.Perfil(r.Id);
+                var p = e.Perfil(nova != null ? e.NovoAparelho(nova).PerfilAtivo : r.Id);
                 p.Bandas = r.Bandas; p.Graves = r.Graves; p.Preamp = r.Preamp;
             });
         }
@@ -134,24 +148,36 @@ namespace SkyEqualizer
         void Atualizar()
         {
             // Quando a saída do Windows muda, a janela mostra o aparelho novo.
-            if (app.NomeDaSaida != saidaVista)
+            if (app.Atual != null && app.Atual.Id != saidaVista)
             {
-                saidaVista = app.NomeDaSaida;
-                if (app.EmUso != null && app.EmUso.Id != aparelho) { GravarRascunho(); aparelho = app.EmUso.Id; }
+                saidaVista = app.Atual.Id;
+                // Gravar avisa a tela de novo; por isso a saída vista já foi anotada.
+                GravarRascunho();
+                saida = app.Atual;
             }
-            if (app.Estado.Aparelhos.All(a => a.Id != aparelho)) { rascunho = null; aparelho = app.Estado.Aparelhos[0].Id; }
+            if (saida != null) saida = app.Ativas.FirstOrDefault(s => s.Id == saida.Id);
+            if (saida != null) aparelho = app.Estado.Da(saida)?.Id ?? "";
+            else saida = app.Ativas.FirstOrDefault(s => aparelho != "" && app.Estado.Da(s)?.Id == aparelho);
+            if (saida == null && Este == null) { rascunho = null; saida = app.Atual; aparelho = app.EmUso?.Id ?? app.Estado.Aparelhos.FirstOrDefault()?.Id ?? ""; }
             var e = app.Estado;
-            var este = e.Aparelho(aparelho);
+            var este = Este;
 
-            Opcoes(Parte<StackPanel>("Aparelhos"), "aparelho", e.Aparelhos.Select(a => (a.Nome, a.Id == aparelho, (Action)(() => { GravarRascunho(); aparelho = a.Id; Atualizar(); }))), 4);
-            var perfis = e.Perfis.Where(p => p.Aparelho == aparelho).ToList();
-            Parte<Border>("CaixaDosModos").Visibility = perfis.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-            Opcoes(Parte<StackPanel>("Modos"), "modo", perfis.Select(p => (p.Nome, p.Id == este.PerfilAtivo, (Action)(() => { GravarRascunho(); app.Usar(p); }))), 2);
+            var abas = app.Ativas.Select(s => (app.NomeDe(s), s.Id == saida?.Id, (Action)(() => { GravarRascunho(); app.Trocar(s); }), true)).ToList();
+            var desligados = e.Aparelhos.Where(a => app.Ativas.All(s => e.Da(s) != a));
+            abas.AddRange(desligados.Select(a => (a.Nome, saida == null && a == este, (Action)(() => { GravarRascunho(); saida = null; aparelho = a.Id; Atualizar(); }), false)));
+            Opcoes(Parte<Panel>("Aparelhos"), "aparelho", abas, 4);
+            var perfis = e.Perfis.Where(p => p.Aparelho == este?.Id).Select(p => (p.Nome, p.Id == este!.PerfilAtivo, (Action)(() => { GravarRascunho(); app.Usar(p); }), true)).ToList();
+            if (este == null) perfis.Add((original.Nome, true, () => { }, true));
+            Opcoes(Parte<Panel>("Modos"), "modo", perfis, 2);
 
-            Parte<TextBlock>("Titulo").Text = este.Nome;
-            Parte<TextBlock>("Subtitulo").Text = app.EmUso == este ? "Saída atual do Windows"
-                : app.EmUso != null ? $"Fora de uso. Tocando agora: {app.EmUso.Nome}"
-                : app.NomeDaSaida != "" ? $"Fora de uso. A saída atual não tem perfil: {app.NomeDaSaida}" : "Fora de uso";
+            Parte<TextBlock>("Titulo").Text = este?.Nome ?? saida?.NomeCurto ?? "Nenhum aparelho de som";
+            var latencia = Parte<ToggleButton>("Latencia");
+            latencia.Visibility = saida != null && este != null && FoneBaseus.E(saida) ? Visibility.Visible : Visibility.Collapsed;
+            latencia.IsChecked = este?.BaixaLatencia;
+            Parte<TextBlock>("Subtitulo").Text = (saida == null ? "Desconectado" : saida.Id != app.Atual?.Id ? "Fora de uso"
+                : "Saída atual do Windows" + (saida.DeChamada ? ", no modo de chamada: som de telefone" : ""))
+                + (latencia.Visibility != Visibility.Visible || !este!.BaixaLatencia ? "" : app.FoneConfirmou == null ? ". Ligando a baixa latência"
+                : app.FoneConfirmou == true ? ". Baixa latência confirmada pelo fone" : ". O fone não confirmou a baixa latência");
             var ligado = Parte<ToggleButton>("Ligado");
             ligado.IsChecked = e.Ligado;
             ligado.Content = e.Ligado ? "Equalizador ligado" : "Equalizador desligado";
@@ -161,15 +187,14 @@ namespace SkyEqualizer
         }
 
         /// <summary>Refaz os botões só quando a lista muda, para o foco do teclado não se perder.</summary>
-        static void Opcoes(StackPanel painel, string grupo, IEnumerable<(string nome, bool escolhido, Action acao)> itens, double espaco)
+        static void Opcoes(Panel painel, string grupo, List<(string nome, bool escolhido, Action acao, bool conectado)> lista, double espaco)
         {
-            var lista = itens.ToList();
             if (!painel.Children.Cast<RadioButton>().Select(b => (string)b.Content).SequenceEqual(lista.Select(i => i.nome)))
             {
                 painel.Children.Clear();
                 foreach (var item in lista)
                 {
-                    var b = new RadioButton { Content = item.nome, GroupName = grupo, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, item.Equals(lista.Last()) ? 0 : espaco, 0) };
+                    var b = new RadioButton { Content = item.nome, GroupName = grupo, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, espaco, 0) };
                     b.SetResourceReference(StyleProperty, "Opcao");
                     b.Click += (s, e) => ((Action)b.Tag)();
                     painel.Children.Add(b);
@@ -180,7 +205,48 @@ namespace SkyEqualizer
                 var b = (RadioButton)painel.Children[i];
                 b.Tag = lista[i].acao;
                 b.IsChecked = lista[i].escolhido;
+                b.Opacity = lista[i].conectado ? 1 : 0.55;
+                b.ToolTip = lista[i].conectado ? null : "Desconectado";
             }
+        }
+
+        /// <summary>O menu do "+": um perfil novo com o som original ou igual a um que já existe.</summary>
+        internal ContextMenu MenuDoNovo()
+        {
+            var menu = new ContextMenu();
+            menu.SetResourceReference(StyleProperty, "Menu");
+            void Item(string texto, string nome, Perfil de)
+            {
+                var item = new MenuItem { Header = texto };
+                item.SetResourceReference(StyleProperty, "ItemDoMenu");
+                item.Click += (s, e) => CriarPerfil(nome, de);
+                menu.Items.Add(item);
+            }
+            Item("Novo perfil com o som original", "Meu perfil", new Perfil());
+            foreach (var a in app.Estado.Aparelhos)
+                foreach (var p in app.Estado.Perfis.Where(p => p.Aparelho == a.Id))
+                    Item(p.Nome == a.Nome ? $"Igual a {p.Nome}" : $"Igual a {a.Nome}: {p.Nome}", p.Nome, p);
+            return menu;
+        }
+
+        void EscolherNovo()
+        {
+            GravarRascunho();
+            var menu = MenuDoNovo();
+            menu.PlacementTarget = Parte<Button>("Novo");
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        void CriarPerfil(string nome, Perfil de)
+        {
+            var onde = saida;
+            var id = aparelho;
+            app.Mudar($"Criou o perfil {nome} para {Este?.Nome ?? onde?.NomeCurto}", e =>
+            {
+                var a = id != "" ? e.Aparelho(id) : e.NovoAparelho(onde!);
+                a.PerfilAtivo = e.NovoPerfil(a, nome, de).Id;
+            });
         }
 
         static string Texto(double v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.Abs(v).ToString(v == 0 ? "0" : "0.0", CultureInfo.GetCultureInfo("pt-BR"));
@@ -195,14 +261,17 @@ namespace SkyEqualizer
             preenchendo = false;
             curva.Mostrar(app.Estado.Ligado ? p : null);
 
-            var alerta = app.Estado.Ligado && Som.PodeDistorcer(p);
+            var falta = app.Estado.Ligado && FaltaApo;
+            var alerta = app.Estado.Ligado && !falta && Som.PodeDistorcer(p);
             var recado = Parte<TextBlock>("Recado");
             recado.Text = app.Erro ?? (!app.Estado.Ligado ? "Som original, sem equalização"
+                : falta ? "O Equalizer APO não está ligado neste aparelho, então o perfil não muda o som"
                 : alerta ? $"Pico {Texto(Arredondar(Som.Pico(p) + p.Preamp))} dB acima do limite, pode distorcer" : "Sem risco relevante de distorção");
-            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta ? "Alerta" : "Suave");
+            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta || falta ? "Alerta" : "Suave");
             var corrigir = Parte<Button>("Corrigir");
-            corrigir.Visibility = alerta && app.Erro == null ? Visibility.Visible : Visibility.Collapsed;
-            corrigir.Content = $"Baixar pré-amp para {Texto(Som.PreampSeguro(p))} dB";
+            corrigir.Visibility = (alerta || falta) && app.Erro == null ? Visibility.Visible : Visibility.Collapsed;
+            corrigir.Content = falta ? "Ligar neste aparelho" : $"Baixar pré-amp para {Texto(Som.PreampSeguro(p))} dB";
+            Parte<Button>("Novo").IsEnabled = Este != null || saida != null;
             Parte<Button>("Desfazer").IsEnabled = rascunho != null || app.Cofre.TemHistorico;
         }
 

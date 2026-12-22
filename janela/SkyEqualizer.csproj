@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>icone.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <!-- "dotnet build -p:Teste=true" gera o programa que testa a tela sozinho e tira fotos dela. -->
+  <PropertyGroup Condition="'$(Teste)' == 'true'">
+    <AssemblyName>SkyEqualizer.Teste</AssemblyName>
+    <DefineConstants>$(DefineConstants);TESTE</DefineConstants>
+    <OutputPath>bin/Teste/</OutputPath>
+    <IntermediateOutputPath>obj/Teste/</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- As telas são lidas em tempo de execução, o que permite compilar também fora do Windows. -->
+    <EmbeddedResource Include="*.xaml;icone.ico" LogicalName="%(Filename)%(Extension)" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

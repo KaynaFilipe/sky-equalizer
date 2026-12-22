@@ -73,7 +73,7 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                     {
                         if (x.Perfis.Any(p => p.Id == id)) throw new Aviso($"Já existe o perfil \"{id}\".");
                         var novo = Json.Copiar(x.Perfil(de));
-                        novo.Id = id; novo.Nome = nome; novo.Preamp = Math.Min(novo.Preamp, Som.PreampSeguro(novo));
+                        novo.Id = id; novo.Nome = nome; Som.Proteger(novo);
                         x.Perfis.Add(novo);
                     });
                     Mostrar(e.Perfil(id));
@@ -83,7 +83,7 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                 case "corrigir":
                 {
                     var id = a.Exigir("perfil"); a.Fim();
-                    Mostrar(cofre.Mudar(quem, $"Corrigiu o pré-amp de {id}", e => { var p = e.Perfil(id); p.Preamp = Math.Min(p.Preamp, Som.PreampSeguro(p)); }).Perfil(id));
+                    Mostrar(cofre.Mudar(quem, $"Corrigiu o pré-amp de {id}", e => Som.Proteger(e.Perfil(id))).Perfil(id));
                     return;
                 }
                 case "ligar":
@@ -140,7 +140,7 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                 if (preamp != null) p.Preamp = Numero(preamp);
                 x.Conferir();
                 // Quem escolhe o pré-amp à mão recebe só o aviso.
-                if (preamp == null && (bandas != null || soltas.Count > 0 || graves != null)) p.Preamp = Math.Min(p.Preamp, Som.PreampSeguro(p));
+                if (preamp == null && (bandas != null || soltas.Count > 0 || graves != null)) Som.Proteger(p);
             });
             Mostrar(e.Perfil(id));
         }

@@ -1,0 +1,36 @@
+name: Testes
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build comando -c Release
+      - run: dotnet build janela -c Release
+      - run: dotnet build janela -c Release -p:Teste=true
+      - run: python testes/testar.py
+      - name: Testar a tela
+        shell: pwsh
+        run: |
+          $env:SKY_PASTA = "$env:RUNNER_TEMP\perfis"
+          $env:SKY_APO = "$env:RUNNER_TEMP\apo"
+          Copy-Item testes/apo-original $env:SKY_APO -Recurse
+          comando/bin/Release/net481/sky.exe importar --pasta $env:SKY_PASTA --apo $env:SKY_APO
+          $p = Start-Process janela/bin/Teste/net481/SkyEqualizer.Teste.exe -ArgumentList "$env:RUNNER_TEMP\tela" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "A tela não terminou o teste em 60 s." }
+          Get-Content "$env:RUNNER_TEMP\tela\relato.txt" -Encoding utf8
+          if ($p.ExitCode -ne 0) { throw "A tela falhou." }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tela
+          path: ${{ runner.temp }}/tela
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyEqualizer
+          path: |
+            janela/bin/Release/net481/SkyEqualizer.exe*
+            comando/bin/Release/net481/sky.exe*

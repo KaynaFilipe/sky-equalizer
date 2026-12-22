@@ -71,6 +71,9 @@ namespace SkyEqualizer
         /// <summary>O pré-amp mais alto que não deixa a curva passar de 0 dB.</summary>
         public static double PreampSeguro(Perfil p) => -Math.Ceiling(Math.Round(Pico(p) * 10, 6)) / 10;
 
+        /// <summary>Baixa o pré-amp se a curva pedir; nunca aumenta o volume.</summary>
+        public static void Proteger(Perfil p) => p.Preamp = Math.Min(p.Preamp, PreampSeguro(p));
+
         public static bool PodeDistorcer(Perfil p) => Pico(p) + p.Preamp > Tolerancia;
 
         /// <summary>Resposta de um filtro biquad (fórmulas do Audio EQ Cookbook, as mesmas do APO).</summary>

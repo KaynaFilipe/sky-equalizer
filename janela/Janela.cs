@@ -290,23 +290,32 @@ namespace SkyEqualizer
         const string ChaveDoLugar = @"Software\Sky Equalizer";
 #endif
 
+        // Em pixels da tela: as medidas do WPF mudam de monitor para monitor quando a escala é diferente.
         void GuardarLugar()
         {
-            if (WindowState != WindowState.Normal) return;
+            if (WindowState != WindowState.Normal || !GetWindowRect(new WindowInteropHelper(this).Handle, out var r)) return;
             using var k = Registry.CurrentUser.CreateSubKey(ChaveDoLugar);
-            k.SetValue("Janela", string.Join(" ", new[] { Left, Top, ActualWidth, ActualHeight }.Select(v => v.ToString("0", CultureInfo.InvariantCulture))));
+            k.SetValue("Janela", $"{r.Esquerda} {r.Topo} {r.Direita} {r.Base}");
         }
 
         /// <summary>Abre no monitor em que foi fechada, se ele ainda estiver ligado.</summary>
         void VoltarAoLugar()
         {
             using var k = Registry.CurrentUser.OpenSubKey(ChaveDoLugar);
-            var v = (k?.GetValue("Janela") as string ?? "").Split(' ').Select(t => double.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? n : double.NaN).ToArray();
-            if (v.Length != 4 || v.Any(double.IsNaN)) return;
-            var telas = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-            if (!telas.Contains(new Rect(v[0] + 40, v[1] + 10, 200, 30))) return;
-            Left = v[0]; Top = v[1]; Width = v[2]; Height = v[3];
+            var v = (k?.GetValue("Janela") as string ?? "").Split(' ').Select(t => int.TryParse(t, out var n) ? n : int.MinValue).ToArray();
+            if (v.Length != 4 || v.Contains(int.MinValue)) return;
+            var barra = System.Drawing.Rectangle.FromLTRB(v[0], v[1], v[2], v[1] + 30);
+            if (barra.Width < 200 || !System.Windows.Forms.Screen.AllScreens.Any(t => { var visivel = System.Drawing.Rectangle.Intersect(t.WorkingArea, barra); return visivel.Width >= 200 && visivel.Height >= 20; })) return;
+            var alca = new WindowInteropHelper(this).Handle;
+            // Primeiro muda de monitor, o que ajusta a escala; só então o tamanho vale.
+            SetWindowPos(alca, IntPtr.Zero, v[0], v[1], 0, 0, SemTamanho | SemOrdem | SemFoco);
+            SetWindowPos(alca, IntPtr.Zero, v[0], v[1], v[2] - v[0], v[3] - v[1], SemOrdem | SemFoco);
         }
+
+        const int SemTamanho = 1, SemOrdem = 4, SemFoco = 0x10;
+        [StructLayout(LayoutKind.Sequential)] struct Borda { public int Esquerda, Topo, Direita, Base; }
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr janela, out Borda borda);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr janela, IntPtr depoisDe, int x, int y, int largura, int altura, int opcoes);
 
         void PintarMoldura()
         {

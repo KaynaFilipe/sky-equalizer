@@ -12,8 +12,8 @@
     <Path Data="{StaticResource FormaDaLua}" Fill="{StaticResource Lua}" Opacity="0.85">
       <Path.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.62" ScaleY="0.62" /><TranslateTransform X="540" Y="122" /></TransformGroup></Path.RenderTransform>
     </Path>
-    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TranslateTransform X="596" Y="34" /></Path.RenderTransform></Path>
-    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.8" ScaleY="0.8" /><TranslateTransform X="462" Y="66" /></TransformGroup></Path.RenderTransform></Path>
+    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TranslateTransform X="612" Y="92" /></Path.RenderTransform></Path>
+    <Path Data="{StaticResource FormaDoBrilho}" Fill="White" Opacity="0.5"><Path.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.8" ScaleY="0.8" /><TranslateTransform X="462" Y="104" /></TransformGroup></Path.RenderTransform></Path>
   </Canvas>
   <Grid Margin="32,24,32,24">
     <Grid.RowDefinitions>
@@ -38,7 +38,7 @@
         <TextBlock x:Name="Subtitulo" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" />
       </StackPanel>
     </DockPanel>
-    <Border x:Name="LugarDaCurva" Grid.Row="2" MaxHeight="180" />
+    <Grid x:Name="LugarDaCurva" Grid.Row="2" MaxHeight="180" />
     <UniformGrid x:Name="Bandas" Grid.Row="3" Columns="10" Margin="0,8,0,4" MaxHeight="340" />
     <Grid x:Name="Volumes" Grid.Row="4">
       <Grid.ColumnDefinitions>

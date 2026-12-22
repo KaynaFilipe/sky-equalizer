@@ -29,8 +29,11 @@ namespace SkyEqualizer
         /// <summary>O modo de chamada de um fone Bluetooth, com som de telefone.</summary>
         public bool DeChamada => Nome.IndexOf("Hands-Free", StringComparison.OrdinalIgnoreCase) >= 0;
 
-        /// <summary>O nome no formato do "Device:" do APO, que separa por espaço e não usa os parênteses do Windows.</summary>
-        public string Palavras => string.Join(" ", Nome.Split(" ();".ToCharArray(), StringSplitOptions.RemoveEmptyEntries));
+        /// <summary>
+        /// O nome no formato do "Device:" do APO, que separa por espaço e não usa os parênteses do Windows.
+        /// O "3-" que o Windows põe antes de um aparelho repetido fica de fora: ele muda sozinho.
+        /// </summary>
+        public string Palavras => string.Join(" ", Nome.Split(" ();".ToCharArray(), StringSplitOptions.RemoveEmptyEntries).Where(p => !(p.EndsWith("-") && p.TrimEnd('-').All(char.IsDigit))));
 
         /// <summary>A mesma regra do "Device:" do Equalizer APO: todas as palavras aparecem no nome.</summary>
         public bool Combina(string palavras) => palavras.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).All(p => Nome.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0);

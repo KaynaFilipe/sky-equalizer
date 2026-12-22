@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace SkyEqualizer
 {
@@ -19,11 +20,12 @@ namespace SkyEqualizer
     {
         static readonly string[] rotulos = { "62", "115", "250", "450", "750", "1,25k", "2,7k", "5,3k", "7,5k", "13k" };
         // x, y e raio das estrelas pequenas, no desenho de 920 de largura.
-        static readonly double[,] estrelas = { { 436, 40, 1.1 }, { 478, 92, .9 }, { 505, 34, 1.3 }, { 664, 100, 1 }, { 380, 132, 1 }, { 442, 150, 1.2 }, { 352, 86, .9 }, { 700, 24, .9 }, { 812, 196, 1 }, { 250, 190, .9 }, { 150, 206, 1 }, { 520, 196, .9 }, { 660, 188, 1.1 } };
+        static readonly double[,] estrelas = { { 436, 12, 1.1 }, { 492, 84, .9 }, { 505, 10, 1.3 }, { 664, 100, 1 }, { 380, 132, 1 }, { 442, 150, 1.2 }, { 352, 88, .9 }, { 700, 12, .9 }, { 812, 196, 1 }, { 250, 190, .9 }, { 150, 206, 1 }, { 520, 196, .9 }, { 660, 188, 1.1 } };
 
         readonly App app;
         readonly FrameworkElement tela;
         readonly Curva curva = new Curva();
+        readonly LinhasDoSom linhas = new LinhasDoSom();
         readonly Slider[] bandas = new Slider[Som.Frequencias.Length];
         readonly TextBlock[] valores = new TextBlock[Som.Frequencias.Length];
         readonly DispatcherTimer gravar;
@@ -57,6 +59,7 @@ namespace SkyEqualizer
                 SizeToContent = SizeToContent.Manual;
                 tela.Width = tela.Height = double.NaN;
                 MinWidth = 820; MinHeight = 620;
+                VoltarAoLugar();
             };
             SourceInitialized += (s, e) => PintarMoldura();
 
@@ -68,7 +71,8 @@ namespace SkyEqualizer
                 Canvas.SetLeft(ponto, estrelas[i, 0] - r); Canvas.SetTop(ponto, estrelas[i, 1] - r);
                 ceu.Children.Add(ponto);
             }
-            Parte<Border>("LugarDaCurva").Child = curva;
+            Parte<Grid>("LugarDaCurva").Children.Add(linhas);
+            Parte<Grid>("LugarDaCurva").Children.Add(curva);
             for (var i = 0; i < bandas.Length; i++) CriarBanda(i);
 
             gravar = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
@@ -94,10 +98,14 @@ namespace SkyEqualizer
             };
             if (app.Atual == null) aparelho = app.Estado.Aparelhos.FirstOrDefault()?.Id ?? "";
             app.Atualizou += Atualizar;
-            Closing += (s, e) => GravarRascunho();
-            Closed += (s, e) => { app.Atualizou -= Atualizar; gravar.Stop(); };
+            IsVisibleChanged += (s, e) => AcompanharSom();
+            StateChanged += (s, e) => AcompanharSom();
+            Closing += (s, e) => { GravarRascunho(); GuardarLugar(); };
+            Closed += (s, e) => { app.Atualizou -= Atualizar; gravar.Stop(); linhas.Acompanhar(null, false); };
             Atualizar();
         }
+
+        void AcompanharSom() => linhas.Acompanhar(app.Atual?.Id, IsVisible && WindowState != WindowState.Minimized);
 
         Aparelho? Este => app.Estado.Aparelhos.FirstOrDefault(a => a.Id == aparelho);
         Perfil Atual => rascunho ?? (Este == null ? original : app.Estado.Perfil(Este.PerfilAtivo));
@@ -178,6 +186,7 @@ namespace SkyEqualizer
                 : "Saída atual do Windows" + (saida.DeChamada ? ", no modo de chamada: som de telefone" : ""))
                 + (latencia.Visibility != Visibility.Visible || !este!.BaixaLatencia ? "" : app.FoneConfirmou == null ? ". Ligando a baixa latência"
                 : app.FoneConfirmou == true ? ". Baixa latência confirmada pelo fone" : ". O fone não confirmou a baixa latência");
+            AcompanharSom();
             var ligado = Parte<ToggleButton>("Ligado");
             ligado.IsChecked = e.Ligado;
             ligado.Content = e.Ligado ? "Equalizador ligado" : "Equalizador desligado";
@@ -273,6 +282,30 @@ namespace SkyEqualizer
             corrigir.Content = falta ? "Ligar neste aparelho" : $"Baixar pré-amp para {Texto(Som.PreampSeguro(p))} dB";
             Parte<Button>("Novo").IsEnabled = Este != null || saida != null;
             Parte<Button>("Desfazer").IsEnabled = rascunho != null || app.Cofre.TemHistorico;
+        }
+
+#if TESTE
+        const string ChaveDoLugar = @"Software\Sky Equalizer\Teste";
+#else
+        const string ChaveDoLugar = @"Software\Sky Equalizer";
+#endif
+
+        void GuardarLugar()
+        {
+            if (WindowState != WindowState.Normal) return;
+            using var k = Registry.CurrentUser.CreateSubKey(ChaveDoLugar);
+            k.SetValue("Janela", string.Join(" ", new[] { Left, Top, ActualWidth, ActualHeight }.Select(v => v.ToString("0", CultureInfo.InvariantCulture))));
+        }
+
+        /// <summary>Abre no monitor em que foi fechada, se ele ainda estiver ligado.</summary>
+        void VoltarAoLugar()
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(ChaveDoLugar);
+            var v = (k?.GetValue("Janela") as string ?? "").Split(' ').Select(t => double.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? n : double.NaN).ToArray();
+            if (v.Length != 4 || v.Any(double.IsNaN)) return;
+            var telas = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            if (!telas.Contains(new Rect(v[0] + 40, v[1] + 10, 200, 30))) return;
+            Left = v[0]; Top = v[1]; Width = v[2]; Height = v[3];
         }
 
         void PintarMoldura()

@@ -19,11 +19,12 @@ namespace SkyEqualizer
         public Bandeja(App app)
         {
             this.app = app;
-            using (var s = App.Recurso("icone.ico")) icone = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Visible = true };
+            using (var s = App.Recurso("icone.ico")) icone = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize) };
             // O clique que fecha o menu também chega aqui; sem a espera ele abriria de novo.
             icone.MouseUp += (s, e) => { if ((DateTime.Now - fechou).TotalMilliseconds > 250) AbrirMenu(); };
             app.Atualizou += Atualizar;
             Atualizar();
+            icone.Visible = true; // Depois do texto, para o Windows já registrar o ícone com ele.
         }
 
         void Atualizar()

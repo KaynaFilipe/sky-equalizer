@@ -66,6 +66,13 @@ namespace SkyEqualizer
                 Conferir("fone: desliga e confirma", FoneBaseus.Conversar(fone, false, 200) && !fone.Ligado && fone.Pedidos.Last() == "BA-24-00");
                 var mudo = new FoneFalso { Mudo = true };
                 Conferir("fone: sem resposta, não envia mais nada", !FoneBaseus.Conversar(mudo, true, 200) && mudo.Pedidos.SequenceEqual(new[] { "BA-23" }));
+                Conferir("nome para o APO sem o número do Windows", new Saida("", "Caixas  (3- High Definition Audio Device)").Palavras == "Caixas High Definition Audio Device");
+                var espectro = new Espectro();
+                Conferir("linhas: silêncio não desenha", espectro.Medir(48000).All(a => a == 0));
+                for (var i = 0; i < 4096; i++) espectro.Somar((float)(0.05 * Math.Sin(2 * Math.PI * 1250 * i / 48000)));
+                var alturas = espectro.Medir(48000);
+                var maior = Array.IndexOf(alturas, alturas.Max());
+                Conferir("linhas: 1250 Hz sobe em cima da banda de 1250 Hz", maior >= 20 && maior <= 23 && alturas[0] < 0.1 && alturas[39] < 0.1);
                 var pedidos = new List<bool>();
                 app.AjustarFone = ligar => { pedidos.Add(ligar); return true; };
                 var falsas = new SaidasFalsas();
@@ -108,6 +115,10 @@ namespace SkyEqualizer
                 Conferir("religa quando o fone reconecta", pedidos.SequenceEqual(new[] { true, true }));
                 await Task.Delay(100);
                 Foto(tela, pasta, "2-bc1");
+                var linhas = Parte<Grid>("LugarDaCurva").Children.OfType<LinhasDoSom>().Single();
+                for (var i = 0; i < 12; i++) linhas.Mover(Enumerable.Range(0, Espectro.Linhas).Select(l => 0.75 - l * 0.012 + 0.16 * Math.Sin(l * 1.9)).ToArray());
+                Foto(tela, pasta, "2-bc1-tocando");
+                for (var i = 0; i < 60; i++) linhas.Mover(null);
                 Clicar(Parte<ToggleButton>("Latencia"));
                 await Task.Delay(300);
                 Conferir("desliga a baixa latência", pedidos.SequenceEqual(new[] { true, true, false }));

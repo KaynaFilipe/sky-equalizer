@@ -142,11 +142,15 @@ namespace SkyEqualizer
                 Conferir("mostra 200% e avisa que pode distorcer", Parte<TextBlock>("TextoAmplificar").Text == "200%" && Parte<TextBlock>("Recado").Text.StartsWith("Amplificado para 200%"));
                 await Task.Delay(100);
                 Foto(tela, pasta, "3-amplificado");
+                Parte<Slider>("Amplificar").Value = 99;
+                await Task.Delay(800);
+                Conferir("amplifica até 1000%", Parte<TextBlock>("TextoAmplificar").Text == "1000%" && SomDoBc1().Contains("Preamp: 15.2 dB"));
+                Foto(tela, pasta, "3-amplificado-1000");
                 Parte<Slider>("Amplificar").Value = 9;
                 Clicar(Aba("Panasonic"));
                 Conferir("trocar de aparelho guarda a amplificação no certo", app.Cofre.Ler().Aparelhos.Select(a => a.Amplificar).SequenceEqual(new[] { 9.0, 0, 0 }) && Parte<TextBlock>("TextoAmplificar").Text == "100%");
                 Clicar(Aba("Baseus BC1"));
-                Clicar(Parte<Button>("Desfazer")); Clicar(Parte<Button>("Desfazer"));
+                Clicar(Parte<Button>("Desfazer")); Clicar(Parte<Button>("Desfazer")); Clicar(Parte<Button>("Desfazer"));
                 Conferir("desfaz a amplificação", Json.Escrever(app.Cofre.Ler()) == antes && Parte<Slider>("Amplificar").Value == 0);
 
                 new Cofre(app.Cofre.Pasta, app.Cofre.PastaApo).Mudar("Claude", "teste", e => e.Perfil("baseus-bc1").Graves = 4);

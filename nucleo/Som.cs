@@ -15,8 +15,8 @@ namespace SkyEqualizer
         /// <summary>Acima disto o app avisa. Menos que isso não é audível na prática.</summary>
         public const double Tolerancia = 0.5;
 
-        /// <summary>Em dB: quatro vezes a altura da onda, ou 400%.</summary>
-        public const double AmplificarMaximo = 12;
+        /// <summary>Em dB: dez vezes a altura da onda, ou 1000%.</summary>
+        public const double AmplificarMaximo = 20;
 
         /// <summary>A amplificação como a pessoa vê: 0 dB é 100%, 6 dB é 200%.</summary>
         public static string Porcento(double dB) => Math.Round(Math.Pow(10, dB / 20) * 20) * 5 + "%";

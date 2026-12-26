@@ -45,6 +45,14 @@ jobs:
           python testes/testar.py "$env:RUNNER_TEMP\conferir\Sky Equalizer\sky.exe" Sky.test_importar_mantem_o_som
           if ($LASTEXITCODE -ne 0) { throw "O sky.exe do zip falhou." }
           Get-ChildItem "$env:RUNNER_TEMP\conferir" -Recurse -File | Format-Table Name, Length
+      # O mesmo PowerShell que vem no Windows. O instalador do Equalizer APO é só baixado e conferido.
+      - name: Testar os comandos do guia do assistente
+        if: github.event_name == 'pull_request' # Usa a internet; não deve travar uma publicação.
+        shell: powershell
+        run: |
+          $guia = [IO.File]::ReadAllText("$pwd\CONFIGURAR.md")
+          foreach ($bloco in [regex]::Matches($guia, '(?s)```powershell\r?\n(.*?)```')) { & ([scriptblock]::Create($bloco.Groups[1].Value)) }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Sky Equalizer\SkyEqualizer.exe")) { throw "O guia não instalou o app." }
       - uses: actions/upload-artifact@v4
         with:
           name: SkyEqualizer
@@ -68,5 +76,5 @@ jobs:
       - run: |
           versao="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
           if gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name' | grep -Fxq "$versao"; then echo "$versao já foi publicada."; exit 0; fi
-          printf 'Como instalar e usar: https://github.com/%s#instalar\n\nSHA-256 do SkyEqualizer.zip: `%s`\n' "$GH_REPO" "$(sha256sum SkyEqualizer.zip | cut -d' ' -f1)" > notas.md
+          printf 'Como instalar e usar: https://github.com/%s#readme\n\nSHA-256 do SkyEqualizer.zip: `%s`\n' "$GH_REPO" "$(sha256sum SkyEqualizer.zip | cut -d' ' -f1)" > notas.md
           gh release create "$versao" SkyEqualizer.zip --target "$GITHUB_SHA" --title "Sky Equalizer ${versao#v}" --notes-file notas.md

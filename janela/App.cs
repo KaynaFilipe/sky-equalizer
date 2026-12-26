@@ -80,9 +80,7 @@ namespace SkyEqualizer
             {
                 if (!Cofre.Existe)
                 {
-                    var r = MessageBox.Show("Posso importar os perfis que já estão no Equalizer APO? O som não muda, e um backup é feito antes.", "Sky Equalizer", MessageBoxButton.OKCancel);
-                    if (r != MessageBoxResult.OK) { Shutdown(); return; }
-                    Cofre.Importar();
+                    if (!PrimeiroUso()) { Shutdown(); return; }
                 }
                 Estado = Cofre.Ler();
             }
@@ -107,6 +105,25 @@ namespace SkyEqualizer
             Reler();
             bandeja = new Bandeja(this);
             if (abrir) AbrirJanela();
+        }
+
+        /// <summary>Prepara os perfis. Só pergunta quando algo do Equalizer APO seria trocado.</summary>
+        bool PrimeiroUso()
+        {
+            if (!Cofre.TemApo)
+            {
+                var abrir = MessageBox.Show("O Sky Equalizer precisa do Equalizer APO, um programa gratuito que aplica o som no Windows.\n\nInstale, marque os seus aparelhos de som, reinicie o computador e abra o Sky Equalizer de novo.\n\nAbrir a página do Equalizer APO agora?", "Sky Equalizer", MessageBoxButton.YesNo);
+                if (abrir == MessageBoxResult.Yes) Process.Start(new ProcessStartInfo(Cofre.SiteDoApo) { UseShellExecute = true });
+                return false;
+            }
+            try { Cofre.Importar(); }
+            catch (NaoImportavel n)
+            {
+                var trocar = MessageBox.Show(n.Message + "\n\nPosso começar com o som original? O ajuste atual do Equalizer APO deixa de valer, mas uma cópia fica em \"" + Path.Combine(Cofre.Pasta, "backup") + "\".", "Sky Equalizer", MessageBoxButton.OKCancel);
+                if (trocar != MessageBoxResult.OK) return false;
+                Cofre.Importar(doZero: true);
+            }
+            return true;
         }
 
         /// <summary>O aparelho em uso, ou nulo quando a saída não tem perfil.</summary>

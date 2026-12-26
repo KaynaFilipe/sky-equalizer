@@ -1,5 +1,8 @@
 name: Testes
-on: [pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -18,7 +21,9 @@ jobs:
           $env:SKY_PASTA = "$env:RUNNER_TEMP\perfis"
           $env:SKY_APO = "$env:RUNNER_TEMP\apo"
           Copy-Item testes/apo-original $env:SKY_APO -Recurse
-          comando/bin/Release/net481/sky.exe importar --pasta $env:SKY_PASTA --apo $env:SKY_APO
+          New-Item $env:SKY_PASTA -ItemType Directory | Out-Null
+          Copy-Item testes/perfis-exemplo.json "$env:SKY_PASTA\perfis.json"
+          comando/bin/Release/net481/sky.exe aplicar --pasta $env:SKY_PASTA --apo $env:SKY_APO
           $p = Start-Process janela/bin/Teste/net481/SkyEqualizer.Teste.exe -ArgumentList "$env:RUNNER_TEMP\tela" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "A tela não terminou o teste em 60 s." }
           Get-Content "$env:RUNNER_TEMP\tela\relato.txt" -Encoding utf8
@@ -28,9 +33,40 @@ jobs:
         with:
           name: tela
           path: ${{ runner.temp }}/tela
+      - name: Montar o download
+        shell: pwsh
+        run: |
+          $pasta = "$env:RUNNER_TEMP\download\Sky Equalizer"
+          New-Item $pasta -ItemType Directory | Out-Null
+          Copy-Item janela/bin/Release/net481/SkyEqualizer.exe*, comando/bin/Release/net481/sky.exe*, LICENSE $pasta
+          Copy-Item README.md "$pasta\LEIA-ME.md"
+          Compress-Archive $pasta SkyEqualizer.zip
+          Expand-Archive SkyEqualizer.zip "$env:RUNNER_TEMP\conferir"
+          python testes/testar.py "$env:RUNNER_TEMP\conferir\Sky Equalizer\sky.exe" Sky.test_importar_mantem_o_som
+          if ($LASTEXITCODE -ne 0) { throw "O sky.exe do zip falhou." }
+          Get-ChildItem "$env:RUNNER_TEMP\conferir" -Recurse -File | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: SkyEqualizer
-          path: |
-            janela/bin/Release/net481/SkyEqualizer.exe*
-            comando/bin/Release/net481/sky.exe*
+          path: SkyEqualizer.zip
+
+  # Uma versão nova na main vira um download. Sem mudança de versão, nada é publicado.
+  publicar:
+    if: github.event_name == 'push'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SkyEqualizer
+      - run: |
+          versao="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
+          if gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name' | grep -Fxq "$versao"; then echo "$versao já foi publicada."; exit 0; fi
+          printf 'Como instalar e usar: https://github.com/%s#instalar\n\nSHA-256 do SkyEqualizer.zip: `%s`\n' "$GH_REPO" "$(sha256sum SkyEqualizer.zip | cut -d' ' -f1)" > notas.md
+          gh release create "$versao" SkyEqualizer.zip --target "$GITHUB_SHA" --title "Sky Equalizer ${versao#v}" --notes-file notas.md

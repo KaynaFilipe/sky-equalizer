@@ -11,6 +11,9 @@ namespace SkyEqualizer
     /// <summary>Erro que a pessoa pode entender e resolver.</summary>
     public class Aviso : Exception { public Aviso(string texto) : base(texto) { } }
 
+    /// <summary>O APO já tem ajustes, mas de um jeito que os perfis do app não representam.</summary>
+    public class NaoImportavel : Aviso { public NaoImportavel(string texto) : base(texto) { } }
+
     [DataContract]
     public class Perfil
     {
@@ -59,6 +62,15 @@ namespace SkyEqualizer
             Aparelhos.Add(a);
             a.PerfilAtivo = NovoPerfil(a, "Original", new Perfil()).Id;
             return a;
+        }
+
+        /// <summary>Traz um aparelho e o som dele como estavam no APO, sem mexer no pré-amp.</summary>
+        public void AparelhoImportado(string saida, string nome, Perfil p)
+        {
+            var a = new Aparelho { Id = IdLivre(saida), Nome = saida, Saida = saida };
+            Aparelhos.Add(a);
+            p.Id = a.PerfilAtivo = IdLivre(a.Id + " " + nome); p.Nome = nome; p.Aparelho = a.Id;
+            Perfis.Add(p);
         }
 
         /// <summary>Cria um perfil no aparelho com o som de outro.</summary>

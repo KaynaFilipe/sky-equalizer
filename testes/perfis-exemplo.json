@@ -1,0 +1,120 @@
+{
+  "ligado": true,
+  "aparelhos": [
+    {
+      "id": "bc1",
+      "nome": "Baseus BC1",
+      "saida": "Headphones Baseus",
+      "perfilAtivo": "baseus-bc1"
+    },
+    {
+      "id": "caixinhas",
+      "nome": "Caixinhas 24G50F",
+      "saida": "24G50F",
+      "perfilAtivo": "caixinhas-24"
+    },
+    {
+      "id": "panasonic",
+      "nome": "Panasonic",
+      "saida": "Caixas High Definition",
+      "perfilAtivo": "panasonic-filmes"
+    }
+  ],
+  "perfis": [
+    {
+      "id": "baseus-bc1",
+      "nome": "Baseus BC1",
+      "aparelho": "bc1",
+      "preamp": -4.8,
+      "graves": 2.8,
+      "bandas": [
+        2,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "caixinhas-24",
+      "nome": "Caixinhas 24",
+      "aparelho": "caixinhas",
+      "preamp": -3.2,
+      "graves": 1.2,
+      "bandas": [
+        -3,
+        1,
+        -1,
+        -1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "panasonic-jogo",
+      "nome": "Jogo",
+      "aparelho": "panasonic",
+      "preamp": -2.6,
+      "graves": 0.6,
+      "bandas": [
+        -4,
+        -1,
+        -1,
+        0,
+        0,
+        1,
+        2,
+        2,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "panasonic-musica",
+      "nome": "Música",
+      "aparelho": "panasonic",
+      "preamp": -2,
+      "graves": 0,
+      "bandas": [
+        -1,
+        0,
+        -1,
+        -1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "panasonic-filmes",
+      "nome": "Filmes",
+      "aparelho": "panasonic",
+      "preamp": -2,
+      "graves": 0,
+      "bandas": [
+        -5,
+        -2,
+        -1,
+        -1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        2
+      ]
+    }
+  ]
+}

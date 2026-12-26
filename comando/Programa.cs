@@ -13,7 +13,8 @@ namespace SkyEqualizer
 
   sky estado [--json]                 aparelhos, perfil ativo e avisos
   sky ver <perfil> [--json]           valores de um perfil
-  sky importar                        traz os perfis atuais do Equalizer APO, com backup
+  sky importar [--do-zero]            primeiro uso: traz os ajustes atuais do Equalizer APO
+                                      ou começa com o som original; faz backup nos dois casos
   sky usar <perfil>                   ativa o perfil no aparelho dele
   sky criar <id> --nome ""Nome"" --copiar <perfil> [--aparelho <aparelho>]
   sky excluir <perfil>                só um que não esteja em uso
@@ -51,10 +52,15 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
             {
                 case "ajuda": Console.WriteLine(Ajuda); return;
                 case "importar":
-                    a.Fim();
-                    Console.WriteLine("Perfis importados com o mesmo som. Backup: " + cofre.Importar());
+                {
+                    var doZero = a.Marca("do-zero"); a.Fim();
+                    string copia;
+                    try { copia = cofre.Importar(doZero); }
+                    catch (NaoImportavel n) { throw new Aviso(n.Message + "\nNada foi gravado. Para começar com o som original, com backup do que existe: sky importar --do-zero"); }
+                    Console.WriteLine((doZero ? "Pronto para começar, com o som original. Backup: " : "Perfis importados com o mesmo som. Backup: ") + copia);
                     Mostrar(cofre.Ler());
                     return;
+                }
                 case "estado":
                     a.Fim();
                     if (json) Console.Write(Json.Escrever(cofre.Ler())); else Mostrar(cofre.Ler());
@@ -207,6 +213,7 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
         static void Mostrar(Estado e)
         {
             Console.WriteLine(e.Ligado ? "Equalizador ligado" : "Equalizador desligado");
+            if (e.Aparelhos.Count == 0) Console.WriteLine("Nenhum aparelho ainda. Veja: sky saidas, depois sky adicionar <nome da saída>");
             foreach (var a in e.Aparelhos)
             {
                 Console.WriteLine($"{a.Nome} ({a.Id}){(a.Amplificar > 0 ? $", amplificado para {Som.Porcento(a.Amplificar)}" : "")}");

@@ -201,6 +201,20 @@ namespace SkyEqualizer
                 menu.Measure(new Size(400, 1000)); menu.Arrange(new Rect(menu.DesiredSize));
                 Conferir("menu com os modos", modos.Children.Count == 3);
                 Foto(menu, pasta, "8-bandeja");
+
+                // Quem acabou de instalar: nenhum aparelho registrado.
+                app.Mudar("teste", e => { e.Aparelhos.Clear(); e.Perfis.Clear(); });
+                janela = new Janela(app) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowInTaskbar = false, ShowActivated = false };
+                janela.Show();
+                tela = (FrameworkElement)janela.Content;
+                await Task.Delay(300);
+                Conferir("primeiro uso: mostra a saída do Windows com o som original", Titulo() == "High Definition Audio Device" && Parte<Panel>("Aparelhos").Children.Count == falsas.Lista.Count && app.Erro == null);
+                Foto(tela, pasta, "9-primeiro-uso");
+                Clicar(Aba("24G50F"));
+                ((Grid)Parte<UniformGrid>("Bandas").Children[0]).Children.OfType<Slider>().Single().Value = 2;
+                await Task.Delay(800);
+                Conferir("primeiro uso: mexer cria o primeiro aparelho", app.Cofre.Ler().Aparelhos.Single().Id == "24g50f" && app.Cofre.Ler().Perfis.Single().Bandas[0] == 2);
+                janela.Close();
             }
             catch (Exception e) { falhas++; relato.AppendLine("ERRO " + e); }
             relato.AppendLine(falhas == 0 ? "TUDO CERTO" : $"{falhas} FALHA(S)");

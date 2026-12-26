@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Threading;
+using Microsoft.Win32;
 
 namespace SkyEqualizer
 {
@@ -36,8 +37,20 @@ namespace SkyEqualizer
         public Cofre(string? pasta = null, string? pastaApo = null)
         {
             Pasta = pasta ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sky Equalizer");
-            PastaApo = pastaApo ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EqualizerAPO", "config");
+            PastaApo = pastaApo ?? ConfigDoApo();
         }
+
+        public const string SiteDoApo = "https://sourceforge.net/projects/equalizerapo/";
+
+        /// <summary>A pasta "config" que o instalador do Equalizer APO anotou, ou a de costume.</summary>
+        static string ConfigDoApo()
+        {
+            using var chave = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\EqualizerAPO");
+            return chave?.GetValue("ConfigPath") as string is { Length: > 0 } pasta ? pasta
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EqualizerAPO", "config");
+        }
+
+        public bool TemApo => Directory.Exists(PastaApo);
 
         public bool Existe => File.Exists(ArquivoDosPerfis);
 
@@ -113,7 +126,7 @@ namespace SkyEqualizer
 
         void Aplicar(Estado e, bool guardarConfig = true)
         {
-            if (!Directory.Exists(PastaApo)) throw new Aviso($"Não encontrei a pasta do Equalizer APO: {PastaApo}");
+            if (!TemApo) throw new Aviso($"Não encontrei a pasta do Equalizer APO: {PastaApo}");
             // Um config.txt que não foi gerado aqui é guardado antes de ser trocado.
             if (guardarConfig && File.Exists(ConfigApo) && !File.ReadAllText(ConfigApo).StartsWith(Cabecalho)) CopiarConfigDoApo();
             try
@@ -136,47 +149,48 @@ namespace SkyEqualizer
             return destino;
         }
 
-        /// <summary>Traz os perfis que já estavam no APO. Só grava se o som gerado for igual ao original.</summary>
-        public string Importar() => SemConcorrencia(() =>
+        /// <summary>
+        /// Começa a usar o app: traz os ajustes que já estavam no APO ou, com <paramref name="doZero"/>, deixa o som original.
+        /// Só importa se o som gerado for igual ao de antes. Os arquivos do APO são copiados primeiro.
+        /// </summary>
+        public string Importar(bool doZero = false) => SemConcorrencia(() =>
         {
             if (Existe) throw new Aviso($"Os perfis já foram importados: {ArquivoDosPerfis}");
-            if (!File.Exists(ConfigApo)) throw new Aviso($"Não encontrei {ConfigApo}");
-            var e = new Estado();
-            void Trazer(string id, string nome, string aparelho, string arquivo)
-            {
-                var texto = File.ReadAllText(Path.Combine(PastaApo, arquivo));
-                var p = new Perfil { Id = id, Nome = nome, Aparelho = aparelho };
-                Som.Ler(texto, p);
-                if (!Som.Linhas(p).SequenceEqual(Som.SoLinhasDeSom(texto))) throw new Aviso($"O som de \"{arquivo}\" mudaria na importação. Nada foi gravado.");
-                e.Perfis.Add(p);
-            }
-            e.Aparelhos.Add(new Aparelho { Id = "bc1", Nome = "Baseus BC1", Saida = "Headphones Baseus", PerfilAtivo = "baseus-bc1" });
-            e.Aparelhos.Add(new Aparelho { Id = "caixinhas", Nome = "Caixinhas 24G50F", Saida = "24G50F", PerfilAtivo = "caixinhas-24" });
-            e.Aparelhos.Add(new Aparelho { Id = "panasonic", Nome = "Panasonic", Saida = "Caixas High Definition" });
-            Trazer("baseus-bc1", "Baseus BC1", "bc1", "Baseus BC1.txt");
-            Trazer("caixinhas-24", "Caixinhas 24", "caixinhas", "Caixinhas 24.txt");
-            Trazer("panasonic-jogo", "Jogo", "panasonic", "Panasonic Jogos.txt");
-            Trazer("panasonic-musica", "Música", "panasonic", "Panasonic Musica.txt");
-            Trazer("panasonic-filmes", "Filmes", "panasonic", "Panasonic Filmes.txt");
-
-            var nomes = new Dictionary<string, string> { ["Baseus BC1.txt"] = "baseus-bc1", ["Caixinhas 24.txt"] = "caixinhas-24", ["Panasonic Jogos.txt"] = "panasonic-jogo", ["Panasonic Musica.txt"] = "panasonic-musica", ["Panasonic Filmes.txt"] = "panasonic-filmes" };
-            var config = Som.SoLinhasDeSom(File.ReadAllText(ConfigApo));
-            var esperado = new List<string>();
-            foreach (var a in e.Aparelhos)
-            {
-                var i = config.IndexOf($"Device: {a.Saida}");
-                if (i < 0 || i + 1 >= config.Count || !nomes.TryGetValue(config[i + 1].Replace("Include: ", ""), out var ativo))
-                    throw new Aviso($"O config.txt atual não tem a parte de \"{a.Saida}\" como esperado. Nada foi gravado.");
-                a.PerfilAtivo = ativo;
-                esperado.Add(config[i]); esperado.Add(config[i + 1]);
-            }
-            if (!config.SequenceEqual(esperado)) throw new Aviso("O config.txt atual tem linhas que o app não conhece. Nada foi gravado.");
-            e.Conferir();
+            if (!TemApo) throw new Aviso($"Não encontrei o Equalizer APO em {PastaApo}. Instale primeiro: {SiteDoApo}");
+            var e = doZero ? new Estado() : LerDoApo();
             var copia = CopiarConfigDoApo();
             Aplicar(e, guardarConfig: false);
             Gravar(ArquivoDosPerfis, Json.Escrever(e));
             return copia;
         });
+
+        /// <summary>Entende só um config.txt com pares "Device:" e "Include:", um arquivo de som por aparelho.</summary>
+        Estado LerDoApo()
+        {
+            var e = new Estado();
+            var config = File.Exists(ConfigApo) ? Som.SoLinhasDeSom(File.ReadAllText(ConfigApo)) : new List<string>();
+            for (var i = 0; i < config.Count; i += 2)
+            {
+                const string device = "Device: ", include = "Include: ";
+                var saida = config[i].StartsWith(device) ? config[i].Substring(device.Length).Trim() : "";
+                if (saida == "" || saida == "all" || i + 1 >= config.Count || !config[i + 1].StartsWith(include))
+                    throw new NaoImportavel($"O config.txt do Equalizer APO tem uma parte que não sei importar: {config[i]}");
+                var arquivo = config[i + 1].Substring(include.Length).Trim();
+                var caminho = Path.Combine(PastaApo, arquivo);
+                if (!File.Exists(caminho)) throw new NaoImportavel($"O config.txt do Equalizer APO usa um arquivo que não existe: {arquivo}");
+                var texto = File.ReadAllText(caminho);
+                try
+                {
+                    var p = new Perfil();
+                    Som.Ler(texto, p);
+                    if (!Som.Linhas(p).SequenceEqual(Som.SoLinhasDeSom(texto))) throw new Aviso($"O som de \"{arquivo}\" mudaria na importação.");
+                    e.AparelhoImportado(saida, Path.GetFileNameWithoutExtension(arquivo), p);
+                    e.Conferir();
+                }
+                catch (Aviso a) { throw new NaoImportavel(a.Message); }
+            }
+            return e;
+        }
 
         static void GravarSeMudou(string arquivo, string texto)
         {

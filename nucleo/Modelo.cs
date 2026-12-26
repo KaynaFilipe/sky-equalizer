@@ -32,6 +32,8 @@ namespace SkyEqualizer
         [DataMember(Name = "perfilAtivo", Order = 3)] public string PerfilAtivo = "";
         /// <summary>Só para o Baseus BC1: religar a baixa latência a cada conexão.</summary>
         [DataMember(Name = "baixaLatencia", Order = 4, EmitDefaultValue = false)] public bool BaixaLatencia;
+        /// <summary>Volume extra do aparelho em dB, somado ao pré-amp de qualquer perfil dele.</summary>
+        [DataMember(Name = "amplificar", Order = 5, EmitDefaultValue = false)] public double Amplificar;
     }
 
     [DataContract]
@@ -103,6 +105,7 @@ namespace SkyEqualizer
             {
                 if (string.IsNullOrWhiteSpace(a.Saida) || a.Saida.IndexOfAny(new[] { '\r', '\n', ';' }) >= 0) throw new Aviso($"{a.Id}: saída inválida.");
                 if (Perfil(a.PerfilAtivo).Aparelho != a.Id) throw new Aviso($"O perfil \"{a.PerfilAtivo}\" não é do aparelho \"{a.Id}\".");
+                Faixa(a.Id, "amplificação", a.Amplificar, 0, Som.AmplificarMaximo);
             }
         }
 

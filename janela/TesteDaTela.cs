@@ -134,6 +134,21 @@ namespace SkyEqualizer
                 Clicar(Parte<Button>("Desfazer"));
                 Conferir("um desfazer volta a edição inteira", Json.Escrever(app.Cofre.Ler()) == antes && primeira.Value == 2);
 
+                string SomDoBc1() => File.ReadAllText(Path.Combine(app.Cofre.PastaApo, "sky-baseus-bc1.txt"));
+                Conferir("amplificar começa em 100%", Parte<TextBlock>("TextoAmplificar").Text == "100%" && SomDoBc1().Contains("Preamp: -4.8 dB"));
+                Parte<Slider>("Amplificar").Value = 6;
+                await Task.Delay(800);
+                Conferir("amplifica só este aparelho", app.Cofre.Ler().Aparelhos.Select(a => a.Amplificar).SequenceEqual(new[] { 6.0, 0, 0 }) && SomDoBc1().Contains("Preamp: 1.2 dB") && NoDisco("baseus-bc1").Preamp == -4.8);
+                Conferir("mostra 200% e avisa que pode distorcer", Parte<TextBlock>("TextoAmplificar").Text == "200%" && Parte<TextBlock>("Recado").Text.StartsWith("Amplificado para 200%"));
+                await Task.Delay(100);
+                Foto(tela, pasta, "3-amplificado");
+                Parte<Slider>("Amplificar").Value = 9;
+                Clicar(Aba("Panasonic"));
+                Conferir("trocar de aparelho guarda a amplificação no certo", app.Cofre.Ler().Aparelhos.Select(a => a.Amplificar).SequenceEqual(new[] { 9.0, 0, 0 }) && Parte<TextBlock>("TextoAmplificar").Text == "100%");
+                Clicar(Aba("Baseus BC1"));
+                Clicar(Parte<Button>("Desfazer")); Clicar(Parte<Button>("Desfazer"));
+                Conferir("desfaz a amplificação", Json.Escrever(app.Cofre.Ler()) == antes && Parte<Slider>("Amplificar").Value == 0);
+
                 new Cofre(app.Cofre.Pasta, app.Cofre.PastaApo).Mudar("Claude", "teste", e => e.Perfil("baseus-bc1").Graves = 4);
                 await Task.Delay(800);
                 Conferir("mostra a mudança feita por fora", Parte<Slider>("Graves").Value == 4);
@@ -163,6 +178,11 @@ namespace SkyEqualizer
                 Conferir("mexer cria o perfil do aparelho", lg.Id == "lg-ultragear" && lg.Saida == "LG ULTRAGEAR NVIDIA High Definition Audio" && NoDisco(lg.PerfilAtivo).Bandas[0] == 3);
                 Clicar(Parte<Button>("Desfazer"));
                 Conferir("desfazer tira o aparelho criado", Json.Escrever(app.Cofre.Ler()) == antes && Titulo() == "LG ULTRAGEAR");
+                Parte<Slider>("Amplificar").Value = 3;
+                await Task.Delay(800);
+                lg = app.Cofre.Ler().Aparelhos.Last();
+                Conferir("amplificar uma saída nova cria o aparelho dela", lg.Id == "lg-ultragear" && lg.Amplificar == 3 && NoDisco(lg.PerfilAtivo).Bandas.All(b => b == 0));
+                Clicar(Parte<Button>("Desfazer"));
                 janela.MenuDoNovo().Items.Cast<MenuItem>().Single(x => (string)x.Header == "Igual a Panasonic: Jogo").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 lg = app.Cofre.Ler().Aparelhos.Last();
                 Conferir("copia um perfil para o aparelho", lg.Id == "lg-ultragear" && NoDisco(lg.PerfilAtivo).Nome == "Jogo" && NoDisco(lg.PerfilAtivo).Bandas.SequenceEqual(NoDisco("panasonic-jogo").Bandas));

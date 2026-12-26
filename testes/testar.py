@@ -137,12 +137,26 @@ class Sky(unittest.TestCase):
         self.assertEqual(som_por_saida(self.apo), antes)
         self.sky("latencia", "bc1", "talvez", ok=False)
 
+    def test_amplificar_soma_ao_volume_do_aparelho(self):
+        self.sky("importar")
+        antes = som_por_saida(self.apo)
+        self.assertIn("amplificado para 200%", self.sky("amplificar", "panasonic", "200"))
+        for perfil in "panasonic-filmes", "panasonic-jogo":
+            self.sky("usar", perfil)
+            p, linhas = self.ver(perfil), som_por_saida(self.apo)
+            self.assertEqual(linhas["Caixas High Definition"][0], f"Preamp: {round(p['preamp'] + 6, 2):g} dB")
+            self.assertEqual(linhas["Headphones Baseus"], antes["Headphones Baseus"])
+        self.sky("usar", "panasonic-filmes")
+        self.assertEqual(som_por_saida(self.apo)["Caixas High Definition"][1:], antes["Caixas High Definition"][1:])
+        self.sky("amplificar", "panasonic", "100%")
+        self.assertEqual(som_por_saida(self.apo), antes)
+
     def test_entradas_invalidas_nao_mudam_nada(self):
         self.sky("importar")
         antes = (self.pasta / "perfis.json").read_bytes(), som_por_saida(self.apo)
         for args in [("editar", "baseus-bc1", "--graves", "40"), ("editar", "baseus-bc1", "--graves", "NaN"), ("editar", "baseus-bc1", "--bandas", "1,2"),
                      ("editar", "baseus-bc1", "--banda", "99=1"), ("editar", "nada", "--graves", "1"), ("usar", "nada"), ("editar", "baseus-bc1"),
-                     ("criar", "../fora", "--nome", "X", "--copiar", "baseus-bc1"), ("usar", "baseus-bc1", "sobra"), ("voar",)]:
+                     ("criar", "../fora", "--nome", "X", "--copiar", "baseus-bc1"), ("usar", "baseus-bc1", "sobra"), ("amplificar", "bc1", "401"), ("amplificar", "bc1", "50"), ("amplificar", "bc1", "NaN"), ("amplificar", "nada", "200"), ("voar",)]:
             self.sky(*args, ok=False)
         self.assertEqual(((self.pasta / "perfis.json").read_bytes(), som_por_saida(self.apo)), antes)
         self.assertIn("Nenhuma mudança", self.sky("historico"))

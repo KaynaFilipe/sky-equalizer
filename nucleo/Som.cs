@@ -15,12 +15,18 @@ namespace SkyEqualizer
         /// <summary>Acima disto o app avisa. Menos que isso não é audível na prática.</summary>
         public const double Tolerancia = 0.5;
 
+        /// <summary>Em dB: quatro vezes a altura da onda, ou 400%.</summary>
+        public const double AmplificarMaximo = 12;
+
+        /// <summary>A amplificação como a pessoa vê: 0 dB é 100%, 6 dB é 200%.</summary>
+        public static string Porcento(double dB) => Math.Round(Math.Pow(10, dB / 20) * 20) * 5 + "%";
+
         public static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
         /// <summary>As linhas de som do perfil, sem comentário. Banda zerada não gera filtro.</summary>
-        public static List<string> Linhas(Perfil p)
+        public static List<string> Linhas(Perfil p, double amplificar = 0)
         {
-            var linhas = new List<string> { $"Preamp: {Num(p.Preamp)} dB" };
+            var linhas = new List<string> { $"Preamp: {Num(p.Preamp + amplificar)} dB" };
             if (p.Graves != 0) linhas.Add($"Filter: ON LSC Fc {Num(FreqGraves)} Hz Gain {Num(p.Graves)} dB Q {Num(QGraves)}");
             for (var i = 0; i < Frequencias.Length; i++)
                 if (p.Bandas[i] != 0) linhas.Add($"Filter: ON PK Fc {Num(Frequencias[i])} Hz Gain {Num(p.Bandas[i])} dB Q {Num(QBanda)}");
@@ -74,7 +80,7 @@ namespace SkyEqualizer
         /// <summary>Baixa o pré-amp se a curva pedir; nunca aumenta o volume.</summary>
         public static void Proteger(Perfil p) => p.Preamp = Math.Min(p.Preamp, PreampSeguro(p));
 
-        public static bool PodeDistorcer(Perfil p) => Pico(p) + p.Preamp > Tolerancia;
+        public static bool PodeDistorcer(Perfil p, double amplificar = 0) => Pico(p) + p.Preamp + amplificar > Tolerancia;
 
         /// <summary>Resposta de um filtro biquad (fórmulas do Audio EQ Cookbook, as mesmas do APO).</summary>
         static double Filtro(bool graves, double fc, double ganho, double q, double f)

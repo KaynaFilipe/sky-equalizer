@@ -2,11 +2,32 @@
 
 Um equalizador leve para Windows 11, com perfis separados para cada fone, caixa de som ou TV. O som é aplicado pelo [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), um programa gratuito. O Sky Equalizer cuida dos perfis, funciona sem internet e não coloca nada no caminho do áudio.
 
-Você pode ajustar tudo na janela ou deixar o [Claude ou o Codex entrevistar você](#configurar-com-o-claude-ou-o-codex) e montar o som de cada aparelho.
+O jeito mais fácil de começar é [enviar um texto ao Claude ou ao Codex](#instalar-e-configurar-com-o-claude-ou-o-codex): ele instala o app, entrevista você e monta o som de cada aparelho. Também dá para fazer tudo pela janela.
 
 ![Janela do Sky Equalizer, com a lista de aparelhos, a curva do som e os controles](https://raw.githubusercontent.com/KaynaFilipe/sky-equalizer/main/docs/tela.png)
 
-## Instalar
+## Instalar e configurar com o Claude ou o Codex
+
+O assistente baixa e instala tudo, faz uma entrevista curta sobre os seus aparelhos e o seu gosto, monta os perfis e ajusta até você aprovar.
+
+1. Abra o Claude Code ou o Codex **no seu computador**. No aplicativo do Claude para Windows, é a aba **Code**, com o ambiente **Local** e qualquer pasta (precisa de um plano pago). A conversa comum, no navegador ou no celular, não consegue instalar programas.
+2. Copie o texto abaixo e envie.
+3. Confira e aprove os pedidos de permissão. Se o Equalizer APO ainda não estiver instalado, você marca os seus aparelhos na lista dele e reinicia o computador. Depois, envie o mesmo texto de novo: ele continua de onde parou.
+
+```text
+Instale o Sky Equalizer neste computador e configure o som dos meus aparelhos.
+
+Siga o guia oficial: https://raw.githubusercontent.com/KaynaFilipe/sky-equalizer/main/CONFIGURAR.md
+Baixe o arquivo com curl.exe e leia inteiro antes de começar, sem usar um resumo. Se parte já estiver instalada, continue de onde parou.
+
+Pode baixar o Sky Equalizer e, se faltar, o Equalizer APO, só dos endereços do guia. Me avise antes de abrir um instalador ou reiniciar o computador. Depois me entreviste, uma pergunta por vez, e só mude o som com o meu ok.
+```
+
+O passo a passo que o assistente segue está em [CONFIGURAR.md](CONFIGURAR.md), para você ler antes, se quiser.
+
+O resultado depende do seu ouvido e do aparelho: o equalizador melhora o equilíbrio do som, mas não dá a uma caixinha o grave de uma caixa grande. Para refazer mais tarde, envie o mesmo texto e diga o que quer mudar.
+
+## Instalar por conta própria
 
 Precisa do Windows 11 (versão 22H2 ou mais nova), 64 bits.
 
@@ -30,79 +51,6 @@ Na primeira vez, o app copia os arquivos atuais do Equalizer APO para `Documento
 Se aparecer "O Equalizer APO não está ligado neste aparelho", clique em **Ligar neste aparelho**, marque o aparelho na lista e reinicie o computador.
 
 O botão **Baixa latência** só aparece no Baseus Bass BC1, o único fone em que esse comando foi testado.
-
-## Configurar com o Claude ou o Codex
-
-O assistente faz uma entrevista curta sobre os seus aparelhos e o seu gosto, monta os perfis e ajusta até você aprovar.
-
-1. Instale o app e abra o `SkyEqualizer.exe` uma vez.
-2. Abra o Claude Code ou o Codex **neste computador**, na pasta em que você extraiu o app. A versão de conversa no navegador não consegue mexer no seu computador, mas pode fazer a entrevista e passar os comandos para você.
-3. Copie o texto abaixo e envie. Quando ele pedir permissão para rodar o `sky.exe`, confira o comando e aprove.
-
-```text
-Quero que você configure o som de cada aparelho de áudio deste computador usando o Sky Equalizer. Primeiro me entreviste para entender meu perfil, depois crie os ajustes e refine comigo até eu aprovar.
-
-A FERRAMENTA
-O Sky Equalizer é controlado pelo sky.exe, que fica na mesma pasta do SkyEqualizer.exe. Procure na pasta atual; se não estiver, me pergunte onde extraí. No PowerShell, rode assim: & "C:\caminho\sky.exe" estado
-- sky ajuda: todos os comandos. Leia antes de começar.
-- sky saidas: aparelhos ligados agora e se o Equalizer APO está ativo em cada um. O asterisco marca o que está em uso.
-- sky estado e sky ver <perfil>: o que já existe.
-- sky adicionar "<nome da saída>": registra um aparelho, com um perfil de som original.
-- sky criar <id> --nome "Nome" --copiar <perfil> [--aparelho <aparelho>]: cria um perfil. O id usa só letras minúsculas sem acento, números e hífen.
-- sky editar <perfil> --bandas "0,0,0,0,0,0,0,0,0,0" --graves 0: muda o som.
-- sky usar <perfil>: ativa. sky trocar <aparelho>: muda a saída do Windows.
-- sky amplificar <aparelho> <100 a 1000>: volume extra, em %.
-- sky desfazer: volta a última mudança.
-Ponha --por "seu nome" nos comandos que mudam algo, para o histórico mostrar quem mudou.
-
-REGRAS
-- Use só o sky.exe. Não edite perfis.json nem os arquivos do Equalizer APO, não instale nada e não envie comandos ao aparelho.
-- Não apague nem mude os perfis que já existem. Crie perfis novos ao lado deles.
-- Não toque nenhum som e não aumente o volume do Windows. Quem dá o play sou eu.
-- Se o sky.exe disser que ainda não há perfis, rode sky importar. Se ele não conseguir importar, me explique o que será trocado e pergunte antes de usar --do-zero.
-- Se um aparelho não tiver o Equalizer APO ativo, me diga para abrir o DeviceSelector.exe na pasta do Equalizer APO, marcar o aparelho e reiniciar o computador. Continue com os outros enquanto isso.
-- Se você não puder rodar programas neste computador, avise logo, faça a entrevista e me entregue os comandos prontos para eu rodar.
-
-1. PREPARAÇÃO
-Rode sky ajuda, sky saidas e sky estado. Mostre os aparelhos com nomes simples e pergunte quais quero configurar e em que ordem. Saídas "Hands-Free" são o modo de chamada de um fone Bluetooth: deixe de fora, a não ser que eu peça. Se faltar algum aparelho, peça para eu ligar ou conectar.
-
-2. ENTREVISTA
-Faça uma pergunta por vez, curta, em linguagem comum e com exemplos de resposta. Não use termos como "médios" ou "decibéis" sem explicar. Pule o que você já souber. "Não sei" é uma resposta válida: escolha um ponto de partida e siga.
-Sobre mim, uma vez só:
-- O que mais ouço ou jogo, com duas ou três músicas, jogos ou séries que conheço bem. Eles serão o teste.
-- Se prefiro som com mais peso, mais claro e detalhado, ou mais natural.
-- Se algo costuma me incomodar: voz apagada, agudo que arde, grave embolado, chiado, cansaço depois de um tempo.
-- Se ouço em volume baixo, médio ou alto, e se há alguma diferença entre meus ouvidos ou sensibilidade a sons que eu queira levar em conta.
-Sobre cada aparelho:
-- Marca e modelo, e o tipo: fone de inserir, fone aberto ou de clipe, headphone, caixinha, soundbar, TV, aparelho de som.
-- Para que uso esse aparelho: música, jogo, filme, aulas, chamadas. Se forem usos bem diferentes, ofereça um perfil para cada um.
-- Se há equalizador, reforço de grave ou efeito ligado no próprio aparelho ou no aplicativo dele. Dois equalizadores somados atrapalham: combine comigo qual fica.
-- Para caixas: onde ficam (mesa, parede, canto) e a que distância eu ouço.
-- O que gosto e o que mudaria no som dele hoje.
-Se tiver acesso à internet, procure medições ou análises do modelo exato e diga o que achou, com o link. Se não achar, diga que está partindo do tipo de aparelho. Não invente medições.
-
-3. PROPOSTA
-Antes de mudar algo, resuma meu perfil em poucas linhas e diga, para cada aparelho, o que vai mudar e por quê, em palavras simples. Espere meu ok.
-
-4. COMO MONTAR O SOM
-- As dez bandas são, em Hz: 62, 115, 250, 450, 750, 1250, 2700, 5300, 7500 e 13000. Cada uma vai de -12 a 12 dB. São largas, então vizinhas se somam. "graves" vai de 0 a 12 e levanta tudo abaixo de uns 90 Hz.
-- Comece leve: quase tudo entre -3 e +3 dB. Só passe de 5 dB com um bom motivo.
-- Prefira cortar o que sobra a aumentar o que falta. Grave embolado: corte um pouco em 250 e 450. Voz apagada: suba um pouco em 1250 e 2700. Agudo que arde ou "s" forte: corte em 5300 e 7500. Falta de brilho: suba um pouco em 13000.
-- Respeite o limite físico. Fones abertos, caixinhas e TVs quase não tocam o grave mais fundo: aumentar 62 ali gasta volume e distorce. Trabalhe perto de 115.
-- Para jogos em que importa ouvir passos, segure o grave e suba um pouco entre 1250 e 5300. Para filmes, cuide da voz. Para volume baixo, um pouco mais de grave e de agudo ajuda.
-- O app baixa o pré-amp sozinho quando você aumenta uma banda, para não distorcer. Por isso o perfil novo pode soar mais baixo que o antigo. Avise antes da comparação, porque o som mais alto quase sempre parece melhor.
-- Só use amplificar se eu disser que o volume não chega. Suba de 25 em 25, a partir de 100, pedindo para eu baixar o volume antes de cada passo. Pare se distorcer e me lembre de proteger a audição.
-
-5. TESTE COMIGO
-Um aparelho por vez. Avise e troque a saída para ele com sky trocar, anotando qual era a saída de antes. Ative o perfil novo com sky usar e confira com sky ver se ficou como planejado, sem o aviso "pode distorcer". Peça para eu ouvir um dos meus exemplos. Ofereça alternar entre o perfil antigo e o novo para eu comparar. Pergunte uma coisa por vez: grave, voz, agudo, volume. Ajuste 1 ou 2 dB em uma ou duas bandas por rodada e repita até eu dizer que está bom. Se eu não notar diferença em duas rodadas, pare e fique com a versão mais simples.
-
-6. FIM
-Volte para a saída que estava em uso no começo. Mostre uma tabela com aparelho, perfil, para que serve e o que mudou no som. Diga o que não deu para testar, como trocar de perfil pelo ícone da lua perto do relógio e como desfazer.
-
-Comece agora pela preparação.
-```
-
-O resultado depende do seu ouvido e do aparelho: o equalizador melhora o equilíbrio do som, mas não dá a uma caixinha o grave de uma caixa grande. Para refazer mais tarde, envie o mesmo texto e diga o que quer mudar.
 
 ## Desinstalar
 

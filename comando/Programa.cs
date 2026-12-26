@@ -21,7 +21,7 @@ namespace SkyEqualizer
   sky editar <perfil> [--nome ""Nome""] [--bandas ""2,2,-1,-1,0,0,2,2,1,2""]
              [--banda 62=3] [--graves 4] [--preamp -5]
   sky corrigir <perfil>               baixa o pré-amp até não distorcer
-  sky amplificar <aparelho> <100 a 400>   volume extra do aparelho, em %; 100 é o normal
+  sky amplificar <aparelho> <100 a 1000>   volume extra do aparelho, em %; 100 é o normal
   sky ligar | sky desligar
   sky saidas                          saídas de som ligadas ao Windows
   sky trocar <aparelho>               muda a saída do Windows
@@ -113,8 +113,8 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                 }
                 case "amplificar":
                 {
-                    var id = a.Exigir("aparelho"); var porcento = Numero(a.Exigir("volume, de 100 a 400").TrimEnd('%')); a.Fim();
-                    if (!(porcento >= 100 && porcento <= 400)) throw new Aviso("O volume vai de 100 a 400.");
+                    var id = a.Exigir("aparelho"); var porcento = Numero(a.Exigir("volume, de 100 a 1000").TrimEnd('%')); a.Fim();
+                    if (!(porcento >= 100 && porcento <= 1000)) throw new Aviso("O volume vai de 100 a 1000.");
                     var dB = Math.Min(Som.AmplificarMaximo, Math.Round(20 * Math.Log10(porcento / 100), 1));
                     Mostrar(cofre.Mudar(quem, $"Amplificou {id} para {Som.Porcento(dB)}", e => e.Aparelho(id).Amplificar = dB));
                     return;

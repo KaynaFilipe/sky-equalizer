@@ -52,7 +52,7 @@
       <Slider x:Name="Preamp" Grid.Column="5" Height="44" Minimum="-30" Maximum="0" TickFrequency="0.1" SmallChange="0.1" LargeChange="1" AutomationProperties.Name="Pré-amp" />
       <TextBlock x:Name="TextoPreamp" Grid.Column="6" VerticalAlignment="Center" TextAlignment="Right" />
       <TextBlock Grid.Row="1" Text="Amplificar" VerticalAlignment="Center" Margin="0,0,16,0" />
-      <Slider x:Name="Amplificar" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="5" Height="44" Minimum="0" Maximum="12" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" AutomationProperties.Name="Amplificar" ToolTip="Aumenta o volume deste aparelho além do máximo do Windows. Vale para todos os perfis dele." />
+      <Slider x:Name="Amplificar" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="5" Height="44" Minimum="0" Maximum="20" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" AutomationProperties.Name="Amplificar" ToolTip="Aumenta o volume deste aparelho além do máximo do Windows. Vale para todos os perfis dele." />
       <TextBlock x:Name="TextoAmplificar" Grid.Row="1" Grid.Column="6" VerticalAlignment="Center" TextAlignment="Right" />
     </Grid>
     <Border Grid.Row="5" BorderBrush="{StaticResource Fio}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">

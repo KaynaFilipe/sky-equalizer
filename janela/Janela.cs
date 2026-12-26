@@ -293,9 +293,9 @@ namespace SkyEqualizer
             var recado = Parte<TextBlock>("Recado");
             recado.Text = app.Erro ?? (!app.Estado.Ligado ? "Som original, sem equalização"
                 : falta ? "O Equalizer APO não está ligado neste aparelho, então o perfil não muda o som"
-                : alto ? $"Amplificado para {Som.Porcento(Amplificacao)}. Se o som distorcer, baixe um pouco"
+                : alto ? $"Amplificado para {Som.Porcento(Amplificacao)}. Se chiar, baixe um pouco"
                 : alerta ? $"Pico {Texto(Arredondar(Som.Pico(p) + p.Preamp))} dB acima do limite, pode distorcer" : "Sem risco relevante de distorção");
-            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta || alto || falta ? "Alerta" : "Suave");
+            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta && !alto || falta ? "Alerta" : "Suave");
             var corrigir = Parte<Button>("Corrigir");
             corrigir.Visibility = (alerta || falta) && app.Erro == null ? Visibility.Visible : Visibility.Collapsed;
             corrigir.Content = falta ? "Ligar neste aparelho" : $"Baixar pré-amp para {Texto(Som.PreampSeguro(p))} dB";

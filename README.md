@@ -24,7 +24,7 @@ Na primeira vez, o app copia os arquivos atuais do Equalizer APO para `Documento
 - **Aparelho:** escolher um aparelho também troca a saída de som do Windows. Um aparelho sem perfil toca o som original.
 - **Perfis:** o botão `+` cria um perfil novo, do zero ou igual a outro. Dá para ter um para jogo, um para música e um para filmes.
 - **Desfazer:** volta qualquer mudança, inclusive as feitas pelo Claude ou pelo Codex.
-- **Amplificar:** aumenta o volume de um aparelho além do máximo do Windows, de 100% a 400%. Suba aos poucos: não há proteção contra distorção, e volume alto por muito tempo faz mal à audição.
+- **Amplificar:** aumenta o volume de um aparelho além do máximo do Windows, de 100% a 1000%. Suba aos poucos: não há proteção contra distorção, e volume alto por muito tempo faz mal à audição.
 - **Perto do relógio:** fechar a janela deixa o app no ícone da lua. O menu dele troca de perfil e de aparelho, e liga o início com o Windows.
 
 Se aparecer "O Equalizer APO não está ligado neste aparelho", clique em **Ligar neste aparelho**, marque o aparelho na lista e reinicie o computador.
@@ -51,7 +51,7 @@ O Sky Equalizer é controlado pelo sky.exe, que fica na mesma pasta do SkyEquali
 - sky criar <id> --nome "Nome" --copiar <perfil> [--aparelho <aparelho>]: cria um perfil. O id usa só letras minúsculas sem acento, números e hífen.
 - sky editar <perfil> --bandas "0,0,0,0,0,0,0,0,0,0" --graves 0: muda o som.
 - sky usar <perfil>: ativa. sky trocar <aparelho>: muda a saída do Windows.
-- sky amplificar <aparelho> <100 a 400>: volume extra, em %.
+- sky amplificar <aparelho> <100 a 1000>: volume extra, em %.
 - sky desfazer: volta a última mudança.
 Ponha --por "seu nome" nos comandos que mudam algo, para o histórico mostrar quem mudou.
 

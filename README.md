@@ -4,6 +4,8 @@ Um equalizador leve para Windows 11, com perfis separados para cada fone, caixa 
 
 Você pode ajustar tudo na janela ou deixar o [Claude ou o Codex entrevistar você](#configurar-com-o-claude-ou-o-codex) e montar o som de cada aparelho.
 
+![Janela do Sky Equalizer, com a lista de aparelhos, a curva do som e os controles](https://raw.githubusercontent.com/KaynaFilipe/sky-equalizer/main/docs/tela.png)
+
 ## Instalar
 
 Precisa do Windows 11 (versão 22H2 ou mais nova), 64 bits.

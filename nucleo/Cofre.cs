@@ -96,7 +96,7 @@ namespace SkyEqualizer
 
         static string ArquivoApo(Perfil p) => $"sky-{p.Id}.txt";
 
-        static string TextoDoPerfil(Perfil p) => string.Join("\r\n", new[] { Cabecalho }.Concat(Som.Linhas(p))) + "\r\n";
+        static string TextoDoPerfil(Perfil p, double amplificar) => string.Join("\r\n", new[] { Cabecalho }.Concat(Som.Linhas(p, amplificar))) + "\r\n";
 
         static string TextoDoConfig(Estado e)
         {
@@ -119,7 +119,7 @@ namespace SkyEqualizer
             try
             {
                 // O config.txt vai por último: ele só aponta para arquivos que já estão prontos.
-                foreach (var a in e.Aparelhos) { var p = e.Perfil(a.PerfilAtivo); GravarSeMudou(Path.Combine(PastaApo, ArquivoApo(p)), TextoDoPerfil(p)); }
+                foreach (var a in e.Aparelhos) { var p = e.Perfil(a.PerfilAtivo); GravarSeMudou(Path.Combine(PastaApo, ArquivoApo(p)), TextoDoPerfil(p, a.Amplificar)); }
                 GravarSeMudou(ConfigApo, TextoDoConfig(e));
             }
             catch (UnauthorizedAccessException)

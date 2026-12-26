@@ -20,6 +20,7 @@ namespace SkyEqualizer
   sky editar <perfil> [--nome ""Nome""] [--bandas ""2,2,-1,-1,0,0,2,2,1,2""]
              [--banda 62=3] [--graves 4] [--preamp -5]
   sky corrigir <perfil>               baixa o pré-amp até não distorcer
+  sky amplificar <aparelho> <100 a 400>   volume extra do aparelho, em %; 100 é o normal
   sky ligar | sky desligar
   sky saidas                          saídas de som ligadas ao Windows
   sky trocar <aparelho>               muda a saída do Windows
@@ -102,6 +103,14 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
                     if (modo != "ligar" && modo != "desligar") throw new Aviso("Use ligar ou desligar.");
                     cofre.Mudar(quem, $"Baixa latência em {id}: {modo}", e => e.Aparelho(id).BaixaLatencia = modo == "ligar");
                     Console.WriteLine($"Guardado: {modo}. Quem envia ao fone é o app aberto.");
+                    return;
+                }
+                case "amplificar":
+                {
+                    var id = a.Exigir("aparelho"); var porcento = Numero(a.Exigir("volume, de 100 a 400").TrimEnd('%')); a.Fim();
+                    if (!(porcento >= 100 && porcento <= 400)) throw new Aviso("O volume vai de 100 a 400.");
+                    var dB = Math.Min(Som.AmplificarMaximo, Math.Round(20 * Math.Log10(porcento / 100), 1));
+                    Mostrar(cofre.Mudar(quem, $"Amplificou {id} para {Som.Porcento(dB)}", e => e.Aparelho(id).Amplificar = dB));
                     return;
                 }
                 case "saidas":
@@ -200,7 +209,7 @@ Opções: --por ""quem"" (padrão Claude), --pasta <perfis>, --apo <config do AP
             Console.WriteLine(e.Ligado ? "Equalizador ligado" : "Equalizador desligado");
             foreach (var a in e.Aparelhos)
             {
-                Console.WriteLine($"{a.Nome} ({a.Id})");
+                Console.WriteLine($"{a.Nome} ({a.Id}){(a.Amplificar > 0 ? $", amplificado para {Som.Porcento(a.Amplificar)}" : "")}");
                 foreach (var p in e.Perfis.Where(p => p.Aparelho == a.Id))
                     Console.WriteLine($"  {(p.Id == a.PerfilAtivo ? "*" : " ")} {p.Id}: {p.Nome}{Alerta(p)}");
             }

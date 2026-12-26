@@ -37,6 +37,8 @@ namespace SkyEqualizer
         static readonly Perfil original = new Perfil { Nome = "Som original" };
         /// <summary>Edição ainda não gravada. Fica aqui enquanto a pessoa arrasta.</summary>
         Perfil? rascunho;
+        /// <summary>Amplificação ainda não gravada, em dB.</summary>
+        double? amplificar;
         bool preenchendo;
 
         T Parte<T>(string nome) => (T)tela.FindName(nome);
@@ -79,6 +81,13 @@ namespace SkyEqualizer
             gravar.Tick += (s, e) => GravarRascunho();
             Parte<Slider>("Graves").ValueChanged += (s, e) => Editar(p => p.Graves = Arredondar(e.NewValue), true);
             Parte<Slider>("Preamp").ValueChanged += (s, e) => Editar(p => p.Preamp = Arredondar(e.NewValue), false);
+            Parte<Slider>("Amplificar").ValueChanged += (s, e) =>
+            {
+                if (preenchendo) return;
+                amplificar = Arredondar(e.NewValue);
+                gravar.Stop(); gravar.Start();
+                Preencher();
+            };
             Parte<ToggleButton>("Ligado").Click += (s, e) => { GravarRascunho(); app.LigarOuDesligar(); };
             Parte<Button>("Desfazer").Click += (s, e) => { GravarRascunho(); app.Desfazer(); };
             Parte<Button>("Corrigir").Click += (s, e) =>
@@ -109,6 +118,7 @@ namespace SkyEqualizer
 
         Aparelho? Este => app.Estado.Aparelhos.FirstOrDefault(a => a.Id == aparelho);
         Perfil Atual => rascunho ?? (Este == null ? original : app.Estado.Perfil(Este.PerfilAtivo));
+        double Amplificacao => amplificar ?? Este?.Amplificar ?? 0;
         bool FaltaApo => saida != null && !app.TemApo(saida);
 
         static double Arredondar(double v) => Math.Round(v, 1);
@@ -142,13 +152,19 @@ namespace SkyEqualizer
         void GravarRascunho()
         {
             gravar.Stop();
-            if (rascunho == null) return;
+            if (rascunho == null && amplificar == null) return;
             var r = rascunho;
-            rascunho = null;
-            var nova = r.Id == "" ? saida : null;
-            app.Mudar(nova != null ? $"Criou um perfil para {nova.NomeCurto}" : $"Editou {r.Id}", e =>
+            var volume = amplificar;
+            rascunho = null; amplificar = null;
+            var id = aparelho;
+            var nova = Este == null ? saida : null;
+            var oQue = nova != null ? $"Criou um perfil para {nova.NomeCurto}" : r != null ? $"Editou {r.Id}" : $"Amplificou {id} para {Som.Porcento(volume!.Value)}";
+            app.Mudar(oQue, e =>
             {
-                var p = e.Perfil(nova != null ? e.NovoAparelho(nova).PerfilAtivo : r.Id);
+                var a = nova != null ? e.NovoAparelho(nova) : e.Aparelho(id);
+                if (volume != null) a.Amplificar = volume.Value;
+                if (r == null) return;
+                var p = e.Perfil(nova != null ? a.PerfilAtivo : r.Id);
                 p.Bandas = r.Bandas; p.Graves = r.Graves; p.Preamp = r.Preamp;
             });
         }
@@ -166,7 +182,7 @@ namespace SkyEqualizer
             if (saida != null) saida = app.Ativas.FirstOrDefault(s => s.Id == saida.Id);
             if (saida != null) aparelho = app.Estado.Da(saida)?.Id ?? "";
             else saida = app.Ativas.FirstOrDefault(s => aparelho != "" && app.Estado.Da(s)?.Id == aparelho);
-            if (saida == null && Este == null) { rascunho = null; saida = app.Atual; aparelho = app.EmUso?.Id ?? app.Estado.Aparelhos.FirstOrDefault()?.Id ?? ""; }
+            if (saida == null && Este == null) { rascunho = null; amplificar = null; saida = app.Atual; aparelho = app.EmUso?.Id ?? app.Estado.Aparelhos.FirstOrDefault()?.Id ?? ""; }
             var e = app.Estado;
             var este = Este;
 
@@ -267,21 +283,24 @@ namespace SkyEqualizer
             for (var i = 0; i < bandas.Length; i++) { bandas[i].Value = p.Bandas[i]; valores[i].Text = Texto(p.Bandas[i]); }
             Parte<Slider>("Graves").Value = p.Graves; Parte<TextBlock>("TextoGraves").Text = Texto(p.Graves) + " dB";
             Parte<Slider>("Preamp").Value = p.Preamp; Parte<TextBlock>("TextoPreamp").Text = Texto(p.Preamp) + " dB";
+            Parte<Slider>("Amplificar").Value = Amplificacao; Parte<TextBlock>("TextoAmplificar").Text = Som.Porcento(Amplificacao);
             preenchendo = false;
             curva.Mostrar(app.Estado.Ligado ? p : null);
 
             var falta = app.Estado.Ligado && FaltaApo;
             var alerta = app.Estado.Ligado && !falta && Som.PodeDistorcer(p);
+            var alto = app.Estado.Ligado && !falta && Amplificacao > 0 && Som.PodeDistorcer(p, Amplificacao);
             var recado = Parte<TextBlock>("Recado");
             recado.Text = app.Erro ?? (!app.Estado.Ligado ? "Som original, sem equalização"
                 : falta ? "O Equalizer APO não está ligado neste aparelho, então o perfil não muda o som"
+                : alto ? $"Amplificado para {Som.Porcento(Amplificacao)}. Se o som distorcer, baixe um pouco"
                 : alerta ? $"Pico {Texto(Arredondar(Som.Pico(p) + p.Preamp))} dB acima do limite, pode distorcer" : "Sem risco relevante de distorção");
-            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta || falta ? "Alerta" : "Suave");
+            recado.SetResourceReference(TextBlock.ForegroundProperty, app.Erro != null || alerta || alto || falta ? "Alerta" : "Suave");
             var corrigir = Parte<Button>("Corrigir");
             corrigir.Visibility = (alerta || falta) && app.Erro == null ? Visibility.Visible : Visibility.Collapsed;
             corrigir.Content = falta ? "Ligar neste aparelho" : $"Baixar pré-amp para {Texto(Som.PreampSeguro(p))} dB";
             Parte<Button>("Novo").IsEnabled = Este != null || saida != null;
-            Parte<Button>("Desfazer").IsEnabled = rascunho != null || app.Cofre.TemHistorico;
+            Parte<Button>("Desfazer").IsEnabled = rascunho != null || amplificar != null || app.Cofre.TemHistorico;
         }
 
 #if TESTE
